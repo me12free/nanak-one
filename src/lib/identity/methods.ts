@@ -77,7 +77,8 @@ export function evaluateVerification(plan: IdPlan, steps: StepResult[]): Verific
   const passes = normalized.filter((s) => s.outcome === 'pass').length;
   const anyFail = normalized.some((s) => s.outcome === 'fail');
   return {
-    result: !anyFail && passes >= plan.requiredPasses ? 'verified' : 'failed',
+    // A face match supports identity but is never the only proof.
+    result: !anyFail && passes >= plan.requiredPasses && normalized.some((s) => s.outcome === 'pass' && s.method !== 'biometric') ? 'verified' : 'failed',
     passes,
     requiredPasses: plan.requiredPasses,
     steps: normalized,

@@ -19,7 +19,7 @@ test("identity check hides the name, explains the plan, rejects wrong answers an
   await expect(page).toHaveURL(/\/patients\/[0-9a-f-]+(\?|$)/);
 });
 
-test("newborn plan excludes fingerprints and explains why", async ({ page }) => {
+test("newborn plan treats the face check as advice only and explains why", async ({ page }) => {
   await login(page, "nurse");
   await page.goto("/wards");
   await page.getByRole("link", { name: /Paediatric/ }).click();
@@ -28,5 +28,5 @@ test("newborn plan excludes fingerprints and explains why", async ({ page }) => 
   await expect(page).toHaveURL(/\/verify\?/);
   const plan = page.getByRole("complementary", { name: "Identity check plan" });
   await expect(plan).toContainText("Not used for this patient");
-  await expect(plan).toContainText(/Fingerprint/);
+  await expect(plan).toContainText(/Face check/);
 });

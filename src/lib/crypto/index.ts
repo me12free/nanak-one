@@ -2,14 +2,21 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, ran
 import { env } from '@/lib/env';
 
 const VERSION = 0x01;
-export type FieldPurpose = 'phone' | 'national_id' | 'sha_number' | 'photo';
+export type FieldPurpose = 'phone' | 'national_id' | 'sha_number' | 'photo' | 'face';
 export type IdentifierKind = 'phone' | 'national_id' | 'sha_number';
 
 let photoKeyCache: Buffer | undefined;
+let faceKeyCache: Buffer | undefined;
 function keyFor(purpose: FieldPurpose): Buffer {
-  if (purpose !== 'photo') return env().dataEncKey;
-  photoKeyCache ??= Buffer.from(hkdfSync('sha256', env().dataEncKey, Buffer.alloc(0), 'photo-v1', 32));
-  return photoKeyCache;
+  if (purpose === 'photo') {
+    photoKeyCache ??= Buffer.from(hkdfSync('sha256', env().dataEncKey, Buffer.alloc(0), 'photo-v1', 32));
+    return photoKeyCache;
+  }
+  if (purpose === 'face') {
+    faceKeyCache ??= Buffer.from(hkdfSync('sha256', env().dataEncKey, Buffer.alloc(0), 'face-template-v1', 32));
+    return faceKeyCache;
+  }
+  return env().dataEncKey;
 }
 
 /** 0x01 || iv(12) || tag(16) || ct. The purpose is bound as AAD so ciphertexts cannot be moved between columns. */

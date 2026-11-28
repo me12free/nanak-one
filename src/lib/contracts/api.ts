@@ -126,6 +126,10 @@ export const BoardBed = z.object({
   pendingReviewCount: z.number().int(),
   dueOrderCount: z.number().int(),
   openFlagCount: z.number().int(),
+  recentMove: z
+    .object({ fromWard: z.string(), fromBed: z.string(), toWard: z.string(), toBed: z.string(), movedAt: IsoDateTime, reason: z.string() })
+    .nullable()
+    .optional(),
 });
 export type BoardBed = z.infer<typeof BoardBed>;
 

@@ -7,6 +7,7 @@ type Plan = {
   requiredPasses: number;
   methods: { method: string; why: string }[];
   excluded: { method: string; reason: string }[];
+  unavailable: { method: string; why: string }[];
   overrideExpected: boolean;
   notes: string[];
 };
@@ -39,20 +40,21 @@ test("the wristband is never a method in any plan", async ({ page }) => {
   }
 });
 
-test("newborn: mother's number first, no fingerprints, no photo, no spoken check", async ({ page }) => {
+test("newborn: mother's number first, face check advice only, no photo, no spoken check", async ({ page }) => {
   await login(page, "nurse");
   const p = await plan(page, await patientId(page, "Baby of Mary Wanjiku Kamau", "KAMAU, Baby of Mary Wanjiku"));
   expect(p.ageBand).toBe("neonate_lt_3m");
   expect(p.methods[0].method).toBe("mother_mrn");
   const excluded = p.excluded.map((e) => e.method);
-  expect(excluded).toEqual(expect.arrayContaining(["biometric", "photo_compare", "patient_states_name_dob"]));
+  expect(excluded).toEqual(expect.arrayContaining(["photo_compare", "patient_states_name_dob"]));
+  const face = [...p.methods, ...p.unavailable].find((m) => m.method === "biometric");
+  if (face && p.methods.includes(face)) expect(face.why).toMatch(/advice only/);
 });
 
 test("elderly patient with no usable fingerprints and visual impairment: spoken checks first, never asked to read the wristband", async ({ page }) => {
   await login(page, "nurse");
   const id = await patientId(page, "Harpreet Kaur", "KAUR, Harpreet");
   const p = await plan(page, id);
-  expect(p.methods.map((m) => m.method)).not.toContain("biometric");
   expect(p.methods[0].method).toBe("patient_states_name_dob");
   expect(p.notes.join(" ")).toMatch(/Never ask the patient to read or check the wristband/);
 

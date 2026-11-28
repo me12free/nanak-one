@@ -148,9 +148,11 @@ function PatientConfirmCard({ subject, onClose, onAnswer }: { subject: CardData;
       <div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6 overflow-y-auto px-5 py-8 text-center">
         {answer === null ? (
           <>
-            <div className="rounded-2xl border border-line bg-surface p-2 shadow-e2">
-              <PatientPhoto patientId={subject.patientId} hasPhoto={subject.hasPhoto} size={168} alt={g ? "Photo of the child on file" : "Your photo on file"} />
-            </div>
+            {subject.hasPhoto && (
+              <div className="rounded-2xl border border-line bg-surface p-2 shadow-e2">
+                <PatientPhoto patientId={subject.patientId} hasPhoto size={168} alt={g ? "Photo of the child on file" : "Your photo on file"} />
+              </div>
+            )}
             <div>
               <p className="font-heading text-[2.5rem] font-bold leading-tight">{subject.firstName}</p>
               {born && (

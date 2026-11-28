@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export type PatientTab = "summary" | "journey" | "records" | "orders" | "identity";
+export type PatientTab = "profile" | "summary" | "journey" | "records" | "orders" | "identity";
 
 export function PatientTabs({
   patientId,
@@ -16,6 +16,7 @@ export function PatientTabs({
   dueCount?: number;
 }) {
   const tabs: { key: PatientTab; label: string; href: string; count?: number }[] = [
+    { key: "profile", label: "Profile", href: `/patients/${patientId}/profile` },
     { key: "summary", label: "Summary", href: `/patients/${patientId}` },
     { key: "journey", label: "Journey", href: `/patients/${patientId}/journey` },
     { key: "records", label: "Records", href: `/patients/${patientId}/records`, count: recordCount },

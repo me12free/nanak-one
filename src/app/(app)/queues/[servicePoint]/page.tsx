@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { can } from "@/lib/contracts";
 import { getQueue } from "@/lib/services/queues";
 import { QueueCaller } from "@/components/queue/QueueCaller";
+import { ExpectedToday } from "@/components/flow/ExpectedToday";
+import { expectedToday } from "@/lib/services/patientFlow";
 import { ForbiddenPanel } from "@/components/ui/States";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { load, requirePermission } from "../../_server/page";
@@ -17,6 +19,7 @@ export default async function QueuePage({ params }: { params: Promise<{ serviceP
   const { session } = await requirePermission("queue.call");
   const res = await load(() => getQueue(session, sp));
   if (!res.ok) return <ForbiddenPanel />;
+  const expected = await load(() => expectedToday(session, sp));
   return (
     <>
       <PageHeader
@@ -34,6 +37,7 @@ export default async function QueuePage({ params }: { params: Promise<{ serviceP
           </>
         }
       />
+      {expected.ok && <ExpectedToday servicePoint={sp} items={expected.data} />}
       <QueueCaller view={res.data} canVerify={can(session.role, "identity.verify")} pointName={servicePointName(sp)} />
     </>
   );

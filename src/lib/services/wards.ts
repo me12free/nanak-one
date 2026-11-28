@@ -1,7 +1,8 @@
-import type { IdFlag, Sex, WardBoard, WardListItem, DobPrecision } from '@/lib/contracts';
+import type { BoardBed, IdFlag, Sex, WardBoard, WardListItem, DobPrecision } from '@/lib/contracts';
 import type { Session } from '@/lib/auth/types';
 import { db } from '@/lib/db/client';
 import { assertCan } from '@/lib/rbac/guard';
+import { recentMovesForWard, type RecentMove } from './patientFlow';
 import { ageOf, displayName, initials, isoReq, mrnTail, notFound, wardAlerts } from './_shared';
 
 export async function listWards(s: Session): Promise<WardListItem[]> {
@@ -19,6 +20,11 @@ export async function listWards(s: Session): Promise<WardListItem[]> {
     out.push({ id: w.id, code: w.code, name: w.name, occupiedBeds: w.occupied, alertCount: alerts.size, dueOrders: w.due });
   }
   return out;
+}
+
+function boardMove(m: RecentMove | undefined): BoardBed['recentMove'] {
+  if (!m) return null;
+  return { fromWard: m.fromWard, fromBed: m.fromBed, toWard: m.toWard, toBed: m.toBed, movedAt: m.movedAt, reason: m.reason };
 }
 
 function bedSort(a: string, b: string): number {
@@ -70,6 +76,7 @@ export async function getWardBoard(s: Session, wardId: string): Promise<WardBoar
     WHERE a.ward_id = ${wardId} AND a.discharged_at IS NULL`;
 
   const { alerts } = await wardAlerts(sql, wardId);
+  const moves = await recentMovesForWard(sql, wardId);
   const now = new Date();
   const beds = rows
     .map((r) => {
@@ -95,6 +102,7 @@ export async function getWardBoard(s: Session, wardId: string): Promise<WardBoar
         pendingReviewCount: r.pending,
         dueOrderCount: r.due,
         openFlagCount: r.open_flags,
+        recentMove: boardMove(moves.get(r.patient_id)),
       };
     })
     .sort((a, b) => bedSort(a.bedLabel, b.bedLabel));

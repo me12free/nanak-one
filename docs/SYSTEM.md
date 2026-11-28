@@ -160,13 +160,13 @@ flowchart TD
   S["Patient and context"] --> AGE{"Age band from<br/>date of birth"}
   AGE -- "under 3 months" --> NB["Newborn: mother's MRN,<br/>guardian, phone, second staff"]
   AGE -- "under 18" --> CH["Child: guardian, spoken name<br/>if 7 or older, phone, photo, ID"]
-  AGE -- "18 to 64 or unknown" --> AD["Adult: spoken name and DOB,<br/>ID, phone, photo, biometric"]
-  AGE -- "65 and over" --> EL["Older adult: photo first,<br/>biometric last"]
-  NB --> FL["Apply flags: emergency, cannot speak,<br/>visual or hearing impairment,<br/>no fingerprint, no ID"]
+  AGE -- "18 to 64 or unknown" --> AD["Adult: spoken name and DOB,<br/>face check, ID, phone, photo"]
+  AGE -- "65 and over" --> EL["Older adult: photo first,<br/>face check (stricter), ID"]
+  NB --> FL["Apply flags: emergency, cannot speak,<br/>visual or hearing impairment,<br/>no ID"]
   CH --> FL
   AD --> FL
   EL --> FL
-  FL --> AV["Drop methods with no data on file:<br/>no photo, phone, guardian, mother,<br/>ID number or biometric reader"]
+  FL --> AV["Drop methods with no data on file:<br/>no photo, phone, guardian, mother,<br/>ID number or face template"]
   AV --> REQ{"How many checks?"}
   REQ -- "medicine, sample, scan,<br/>registration, queue, emergency,<br/>or similar name nearby" --> TWO["Two checks"]
   REQ -- "opening a chart" --> ONE["One check"]
@@ -179,15 +179,26 @@ flowchart TD
 | Step | Rule (from `plan.ts`) |
 |---|---|
 | Age band | Under 3 calendar months: newborn plan. (The identifier policy in `policy.json` defines its newborn group as under 28 days; the two cut-offs are being aligned.) Under 18: child. 18 to 64: adult. 65 and over: older adult. An unknown date of birth uses the adult plan and says so. |
-| Newborn | Biometrics, photo, spoken name and ID document are excluded with a reason shown to staff. |
-| Child | Spoken name and date of birth excluded under age 7; biometrics excluded for all children. |
-| Flags | `unconscious_or_emergency` switches to photo, ID found in belongings, a relative, and a second staff member, and marks an override as expected. `non_verbal`, `hearing_impairment` and `cognitive_impairment` remove the spoken check and put the guardian first. `visual_impairment` puts spoken checks first. `no_fingerprint` and `no_id` remove those methods. |
-| Data on file | A method is removed if the data it needs is missing (no photo, phone, guardian, linked mother, ID number, or connected biometric reader). |
+| Newborn | Photo comparison, spoken name and ID document are excluded with a reason shown to staff. The face check is offered as advice only: its result is shown but never counts. |
+| Child | Spoken name and date of birth excluded under age 7. The face check comes after the guardian, with a stricter match level. A birth certificate has no photo, so there is no ID card photo check. |
+| Adult and older adult | Face check, then the ID document (with an optional ID card photo check). Older adults use a stricter match level. |
+| Flags | `unconscious_or_emergency` switches to photo, ID found in belongings, a relative, and a second staff member, and marks an override as expected. `non_verbal`, `hearing_impairment` and `cognitive_impairment` remove the spoken check and put the guardian first. `visual_impairment` puts spoken checks first. `no_id` removes the ID document. In an emergency the face check comes first if the face can be read, then a second staff member. |
+| Data on file | A method is removed if the data it needs is missing (no photo, phone, guardian, linked mother, ID number). The face check is listed as not available when there is no usable photo on file to compare with. |
 | Number of checks | Two for every context except opening a chart, which needs one unless a patient with a similar name is nearby or it is an emergency. |
 | Validity | A passed check lasts 15 minutes for opening a chart, registration and the queue, and 10 minutes for giving medicine, collecting a sample or imaging (`src/lib/services/identity.ts`). |
 | Override | Always possible, always with a written reason, always audited. |
 
-**Biometrics.** No biometric matcher is built into Nanak One. The `BiometricAdapter` interface (`src/lib/identity/biometric.ts`) ships with a null adapter that always reports "unavailable", so the plan skips biometrics and staff compare the photo on file. A certified, independently evaluated biometric engine running on the hospital's own servers can be plugged in later.
+**Face check.** The face check runs on the hospital's own server with two open models from the OpenCV model zoo: YuNet for face detection (MIT licence) and SFace for face recognition (Apache-2.0). They run offline through ONNX Runtime; no picture leaves the server. Model files and checksums are listed in `models/face/SOURCES.md`, and the server refuses to load a file whose checksum does not match.
+
+- Enrolment: when a photo is saved with consent, the server computes a 128-number face template from it and stores it encrypted. `npm run face:enrol` does the same for every photo on file and skips photos that have not changed. Staff can remove a photo and its face data from the Identity tab; this is recorded.
+- Check: the browser takes three frames from the camera (no file upload). The server rejects a frame that is blurred, too small, turned away, has a weak detection or shows more than one face, and asks for a retake. Good frames are averaged, each with its mirror image, and compared with the template. The frames are discarded after the comparison; only the outcome and a coarse score band are recorded in the audit log.
+- Outcomes: match, no match, or "not sure" between the two thresholds, which never counts as a match. Children, older adults and patients with a similar-named neighbour need a higher score. Newborn results are advice only.
+- No liveness check: the models cannot tell a person from a photo, so staff watch the patient during capture (the step says so). The server refuses a capture that is the photo on file itself, a near-identical copy of it, or three frames that do not change (a still image), and records the attempt. Repeated no-matches for one patient raise a ward flag, and once a no-match is recorded a later match cannot pass the face step in the same check.
+- Counting: a face match counts as one identifier and never on its own: a check is only verified if at least one other identifier also passes. A face that does not match fails the check.
+- ID card photo: for adults with a photo ID, staff may capture the card. The largest face on the card is compared with the face just captured in the same check, or with the photo on file. The card image is never stored. The ID number and the card photo are separate facts: the document step passes only if the number matches and the card photo is not a mismatch.
+- Accuracy: thresholds come from `src/lib/face/calibration.json`, set by `npm run face:eval` on synthetic faces with augmentation (brightness, contrast, rotation, crop, blur, JPEG compression, perspective). On that set, at the chosen thresholds, impostor pairs were accepted at or below 0.1 percent and genuine pairs were all accepted. These are synthetic faces where each genuine probe is derived from the enrolment photo itself, so the numbers are optimistic. They are not a substitute for validation on site, with consenting people and the hospital's own cameras and light, before anyone relies on the face check.
+
+Iris, vein and fingerprint matching are not available (no hardware); the `BiometricAdapter` interface stays open for a certified engine.
 
 The identifier policy (`src/lib/identity/policy.json`, version `idp1`) is data, not code. It is a demonstration policy and must be validated by the hospital's clinical and data-protection leads before real use.
 
@@ -975,7 +986,7 @@ Output tokens include the model's reasoning. Flag explanations and case reviews 
 - Access is by role across the hospital; ward-level scoping and break-the-glass access are not yet built.
 - Names and dates of birth are not field-encrypted (they are needed for matching and display).
 - The guard's rule set and the identifier policy are demonstrations that need clinical and data-protection review.
-- No biometric engine is included; the adapter reports "unavailable".
+- The face check is calibrated on synthetic faces only; it needs on-site validation with consenting people and the hospital's cameras before it is relied on. Fingerprint, iris and vein matching are not available.
 - No tool yet to rotate the data and blind-index keys.
 - Accuracy is measured on synthetic data only; a supervised pilot on real data, under a DPIA, is needed before relying on the numbers.
 - Wristband scanning has not yet been tested with real captures of printed bands (blur, angle, low light, glare, damage).
@@ -986,6 +997,6 @@ Output tokens include the model's reasoning. Flag explanations and case reviews 
 2. Ward scoping and break-the-glass access with reason.
 3. Key rotation and re-encryption tooling.
 4. Rule-set and policy editor for the hospital's clinical leads, with versioning.
-5. A certified biometric engine through the adapter, tested against the vendor's certified kit.
+5. On-site validation of the face check (real cameras and light, consenting volunteers), and a certified engine through the adapter for fingerprints, tested against the vendor's certified kit.
 6. A pharmacy role over medication orders.
 7. Threshold tuning and evaluation on de-identified hospital data, with the hospital's approval.

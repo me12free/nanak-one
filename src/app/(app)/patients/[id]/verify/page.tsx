@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { can } from "@/lib/contracts";
+import { aiConfig } from "@/lib/ai";
 import { getPatient } from "@/lib/services/patients";
 import { getIdPlan } from "@/lib/services/identity";
 import { getOrder } from "@/lib/services/orders";
@@ -68,6 +69,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
           hasPhoto={patient.data.hasPhoto}
           continueLabel={CONTINUE[context]}
           confirmSubject={{ patientId: id }}
+          aiReview={aiConfig().enabled}
         />
       </div>
     </div>

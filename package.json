@@ -20,7 +20,11 @@
     "eval": "tsx scripts/eval-matching.ts",
     "fixtures": "tsx scripts/fixtures/build.ts",
     "demo": "tsx --env-file=.env scripts/migrate.ts --reset && tsx --env-file=.env scripts/seed.ts && tsx --env-file=.env scripts/demo.ts",
-    "test:db": "node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts"
+    "test:db": "node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts",
+    "face:enrol": "tsx --env-file=.env scripts/face-enrol.ts",
+    "face:eval": "tsx scripts/face-eval.ts",
+    "photos:normalize": "tsx scripts/photos-normalize.ts",
+    "demo:journey": "tsx --env-file=.env --conditions=react-server scripts/demo-journey.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -32,6 +36,7 @@
     "double-metaphone": "^2.0.1",
     "drizzle-orm": "^0.45.4",
     "next": "15.5",
+    "onnxruntime-node": "^1.31.1",
     "postgres": "^3.4.9",
     "qrcode": "^1.5.4",
     "react": "19.1.0",

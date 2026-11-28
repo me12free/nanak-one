@@ -13,6 +13,7 @@ export function verifyHref(patientId: string, next: string, entry: VerifEntry = 
 
 export function tabsFor(session: Session): Record<PatientTab, boolean> {
   return {
+    profile: can(session.role, "summary.view"),
     summary: true,
     journey: true,
     records: can(session.role, "summary.view"),

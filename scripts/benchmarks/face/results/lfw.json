@@ -1,0 +1,338 @@
+{
+  "benchmark": "LFW verification, standard 10-fold View 2 protocol (pairs.txt)",
+  "images": "LFW original (unaligned 250x250), scikit-learn figshare mirror",
+  "model": "yunet-2023mar+sface-2021dec",
+  "calibrationVersion": "fc1-2026-11-28",
+  "pipeline": "analyse(mode 'enrol', flip TTA): YuNet detection, largest face, 5-point alignment, SFace embedding, cosine",
+  "runtimeSeconds": 567,
+  "images_total": 7701,
+  "detector": {
+    "failureRate": 0,
+    "qualityGatePassRate": 0.7596,
+    "reasons": {
+      "ok": 5850,
+      "blurry": 1497,
+      "turned": 115,
+      "too_small": 236,
+      "low_score": 3
+    }
+  },
+  "allPairs_failuresScoredAsNonMatch": {
+    "pairs": 6000,
+    "genuine": 3000,
+    "impostor": 3000,
+    "tenFold": {
+      "accuracyMean": 0.988,
+      "accuracyStd": 0.0047,
+      "thresholdMean": 0.3343
+    },
+    "eer": {
+      "threshold": 0.276,
+      "eer": 0.0168
+    },
+    "roc": [
+      {
+        "far": 0.1,
+        "impostorPairs": 3000,
+        "allowedFalseAccepts": 300,
+        "threshold": 0.2052,
+        "tar": 0.987,
+        "actualFar": 0.0997
+      },
+      {
+        "far": 0.05,
+        "impostorPairs": 3000,
+        "allowedFalseAccepts": 150,
+        "threshold": 0.2363,
+        "tar": 0.9853,
+        "actualFar": 0.0497
+      },
+      {
+        "far": 0.01,
+        "impostorPairs": 3000,
+        "allowedFalseAccepts": 30,
+        "threshold": 0.2935,
+        "tar": 0.9827,
+        "actualFar": 0.0097
+      },
+      {
+        "far": 0.005,
+        "impostorPairs": 3000,
+        "allowedFalseAccepts": 15,
+        "threshold": 0.3161,
+        "tar": 0.981,
+        "actualFar": 0.0047
+      },
+      {
+        "far": 0.001,
+        "impostorPairs": 3000,
+        "allowedFalseAccepts": 3,
+        "threshold": 0.3537,
+        "tar": 0.9763,
+        "actualFar": 0.0007
+      }
+    ],
+    "calibratedDecision": {
+      "adult": {
+        "matchThreshold": 0.626,
+        "noMatchThreshold": 0.3,
+        "genuine": {
+          "pairs": 3000,
+          "match": 0.6733,
+          "inconclusive": 0.3093,
+          "noMatch": 0.0173
+        },
+        "impostor": {
+          "pairs": 3000,
+          "match": 0,
+          "inconclusive": 0.0083,
+          "noMatch": 0.9917
+        }
+      },
+      "elderly": {
+        "matchThreshold": 0.656,
+        "noMatchThreshold": 0.3,
+        "genuine": {
+          "pairs": 3000,
+          "match": 0.5703,
+          "inconclusive": 0.4123,
+          "noMatch": 0.0173
+        },
+        "impostor": {
+          "pairs": 3000,
+          "match": 0,
+          "inconclusive": 0.0083,
+          "noMatch": 0.9917
+        }
+      },
+      "child": {
+        "matchThreshold": 0.697,
+        "noMatchThreshold": 0.3,
+        "genuine": {
+          "pairs": 3000,
+          "match": 0.4243,
+          "inconclusive": 0.5583,
+          "noMatch": 0.0173
+        },
+        "impostor": {
+          "pairs": 3000,
+          "match": 0,
+          "inconclusive": 0.0083,
+          "noMatch": 0.9917
+        }
+      }
+    }
+  },
+  "detectedPairsOnly": {
+    "pairs": 6000,
+    "genuine": 3000,
+    "impostor": 3000,
+    "tenFold": {
+      "accuracyMean": 0.988,
+      "accuracyStd": 0.0047,
+      "thresholdMean": 0.3343
+    },
+    "eer": {
+      "threshold": 0.276,
+      "eer": 0.0168
+    },
+    "roc": [
+      {
+        "far": 0.1,
+        "impostorPairs": 3000,
+        "allowedFalseAccepts": 300,
+        "threshold": 0.2052,
+        "tar": 0.987,
+        "actualFar": 0.0997
+      },
+      {
+        "far": 0.05,
+        "impostorPairs": 3000,
+        "allowedFalseAccepts": 150,
+        "threshold": 0.2363,
+        "tar": 0.9853,
+        "actualFar": 0.0497
+      },
+      {
+        "far": 0.01,
+        "impostorPairs": 3000,
+        "allowedFalseAccepts": 30,
+        "threshold": 0.2935,
+        "tar": 0.9827,
+        "actualFar": 0.0097
+      },
+      {
+        "far": 0.005,
+        "impostorPairs": 3000,
+        "allowedFalseAccepts": 15,
+        "threshold": 0.3161,
+        "tar": 0.981,
+        "actualFar": 0.0047
+      },
+      {
+        "far": 0.001,
+        "impostorPairs": 3000,
+        "allowedFalseAccepts": 3,
+        "threshold": 0.3537,
+        "tar": 0.9763,
+        "actualFar": 0.0007
+      }
+    ],
+    "calibratedDecision": {
+      "adult": {
+        "matchThreshold": 0.626,
+        "noMatchThreshold": 0.3,
+        "genuine": {
+          "pairs": 3000,
+          "match": 0.6733,
+          "inconclusive": 0.3093,
+          "noMatch": 0.0173
+        },
+        "impostor": {
+          "pairs": 3000,
+          "match": 0,
+          "inconclusive": 0.0083,
+          "noMatch": 0.9917
+        }
+      },
+      "elderly": {
+        "matchThreshold": 0.656,
+        "noMatchThreshold": 0.3,
+        "genuine": {
+          "pairs": 3000,
+          "match": 0.5703,
+          "inconclusive": 0.4123,
+          "noMatch": 0.0173
+        },
+        "impostor": {
+          "pairs": 3000,
+          "match": 0,
+          "inconclusive": 0.0083,
+          "noMatch": 0.9917
+        }
+      },
+      "child": {
+        "matchThreshold": 0.697,
+        "noMatchThreshold": 0.3,
+        "genuine": {
+          "pairs": 3000,
+          "match": 0.4243,
+          "inconclusive": 0.5583,
+          "noMatch": 0.0173
+        },
+        "impostor": {
+          "pairs": 3000,
+          "match": 0,
+          "inconclusive": 0.0083,
+          "noMatch": 0.9917
+        }
+      }
+    }
+  },
+  "qualityGatedPairsOnly": {
+    "pairs": 3474,
+    "genuine": 1797,
+    "impostor": 1677,
+    "tenFold": {
+      "accuracyMean": 0.9905,
+      "accuracyStd": 0.0043,
+      "thresholdMean": 0.3346
+    },
+    "eer": {
+      "threshold": 0.283,
+      "eer": 0.011
+    },
+    "roc": [
+      {
+        "far": 0.1,
+        "impostorPairs": 1677,
+        "allowedFalseAccepts": 167,
+        "threshold": 0.2048,
+        "tar": 0.9939,
+        "actualFar": 0.099
+      },
+      {
+        "far": 0.05,
+        "impostorPairs": 1677,
+        "allowedFalseAccepts": 83,
+        "threshold": 0.2352,
+        "tar": 0.9917,
+        "actualFar": 0.0489
+      },
+      {
+        "far": 0.01,
+        "impostorPairs": 1677,
+        "allowedFalseAccepts": 16,
+        "threshold": 0.2846,
+        "tar": 0.9894,
+        "actualFar": 0.0089
+      },
+      {
+        "far": 0.005,
+        "impostorPairs": 1677,
+        "allowedFalseAccepts": 8,
+        "threshold": 0.3161,
+        "tar": 0.9866,
+        "actualFar": 0.0042
+      },
+      {
+        "far": 0.001,
+        "impostorPairs": 1677,
+        "allowedFalseAccepts": 1,
+        "threshold": 0.3966,
+        "tar": 0.9766,
+        "actualFar": 0
+      }
+    ],
+    "calibratedDecision": {
+      "adult": {
+        "matchThreshold": 0.626,
+        "noMatchThreshold": 0.3,
+        "genuine": {
+          "pairs": 1797,
+          "match": 0.6978,
+          "inconclusive": 0.291,
+          "noMatch": 0.0111
+        },
+        "impostor": {
+          "pairs": 1677,
+          "match": 0,
+          "inconclusive": 0.0078,
+          "noMatch": 0.9922
+        }
+      },
+      "elderly": {
+        "matchThreshold": 0.656,
+        "noMatchThreshold": 0.3,
+        "genuine": {
+          "pairs": 1797,
+          "match": 0.606,
+          "inconclusive": 0.3829,
+          "noMatch": 0.0111
+        },
+        "impostor": {
+          "pairs": 1677,
+          "match": 0,
+          "inconclusive": 0.0078,
+          "noMatch": 0.9922
+        }
+      },
+      "child": {
+        "matchThreshold": 0.697,
+        "noMatchThreshold": 0.3,
+        "genuine": {
+          "pairs": 1797,
+          "match": 0.4652,
+          "inconclusive": 0.5237,
+          "noMatch": 0.0111
+        },
+        "impostor": {
+          "pairs": 1677,
+          "match": 0,
+          "inconclusive": 0.0078,
+          "noMatch": 0.9922
+        }
+      }
+    }
+  }
+}

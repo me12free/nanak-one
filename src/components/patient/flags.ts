@@ -17,7 +17,7 @@ export const METHOD_LABEL: Record<string, string> = {
   guardian_confirms: "Guardian confirms",
   photo_compare: "Compare photo on file",
   second_staff_attest: "Second staff member confirms",
-  biometric: "Fingerprint",
+  biometric: "Face check",
 };
 
 export const METHOD_SHORT: Record<string, string> = {
@@ -28,7 +28,7 @@ export const METHOD_SHORT: Record<string, string> = {
   guardian_confirms: "Guardian",
   photo_compare: "Photo",
   second_staff_attest: "Second staff",
-  biometric: "Fingerprint",
+  biometric: "Face check",
 };
 
 export const AGE_BAND_LABEL: Record<string, string> = {

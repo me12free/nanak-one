@@ -1,0 +1,41 @@
+{
+  "version": "fc1.1-2026-11-29",
+  "evalDate": "2026-11-28T22:32:59.435Z",
+  "evalNote": "Calibrated by scripts/face-eval.ts on 251 synthetic faces with augmentation, target FMR <= 0.1%. Synthetic faces only; not a substitute for on-site validation. fc1.1 (29 Nov 02:05 EAT): sharpness gate lowered from 100 to 40 after LFW (0 false matches at the unchanged match thresholds on 2,591 quality-gated impostor pairs) and the synthetic re-run; match thresholds unchanged.",
+  "model": "yunet-2023mar+sface-2021dec",
+  "detector": {
+    "scoreMin": 0.8,
+    "nms": 0.3,
+    "inputMaxSide": 320
+  },
+  "quality": {
+    "minFacePx": 80,
+    "minCardFacePx": 36,
+    "minDetScore": 0.85,
+    "minSharpness": 40,
+    "maxYawRatio": 0.35
+  },
+  "groups": {
+    "adult": {
+      "match": 0.626,
+      "noMatch": 0.3
+    },
+    "elderly": {
+      "match": 0.656,
+      "noMatch": 0.3
+    },
+    "child": {
+      "match": 0.697,
+      "noMatch": 0.3
+    },
+    "newborn": {
+      "match": 0.656,
+      "noMatch": 0.3,
+      "advisory": true
+    }
+  },
+  "sameNameExtraMargin": 0.05,
+  "searchMinGap": 0.08,
+  "replayCosine": 0.97,
+  "minFrameDiff": 0.6
+}

@@ -12,7 +12,8 @@ import type {
 } from '@/lib/contracts';
 import { can } from '@/lib/contracts';
 import type { IdentityFacts, IdProfile, StepEvidence, StepResult } from '@/lib/identity';
-import { biometricAdapter, checkStep, evaluateVerification, idPlan, parseStepValue } from '@/lib/identity';
+import { checkStep, evaluateVerification, idPlan, parseStepValue } from '@/lib/identity';
+import { applyIdCardFace, consumeFaceStep, faceAdapter, hasFaceTemplate } from './face';
 import type { Session } from '@/lib/auth/types';
 import { db, type Db, type Tx } from '@/lib/db/client';
 import { writeAudit } from '@/lib/audit';
@@ -70,7 +71,7 @@ async function loadIdentityData(sql: Db, patientId: string): Promise<IdentityDat
         phone: phones.length > 0,
         motherLinked: motherMrn !== null,
         guardian: guardians.length > 0,
-        biometric: await biometricAdapter.available(),
+        biometric: (await faceAdapter.available()) && (await hasFaceTemplate(sql, patientId)),
       },
       inNameAlertGroup: core.nameAlert !== null,
     },
@@ -173,11 +174,11 @@ export async function submitVerification(s: Session, patientId: string, input: V
           outcome = checkStep({ method: 'second_staff_attest', attesterVerified: r.ok, attesterIsSameUser: r.userId === s.userId }, facts);
         }
       } else if (step.method === 'biometric') {
-        const r = await biometricAdapter.verify(patientId, new Uint8Array());
-        outcome = checkStep({ method: 'biometric', outcome: r.outcome }, facts);
+        outcome = await consumeFaceStep(tx, s, patientId);
       } else {
         const ev = evidenceFor(step);
         outcome = ev ? checkStep(ev, facts) : 'fail';
+        if (step.method === 'id_document') outcome = await applyIdCardFace(tx, s, patientId, outcome);
       }
       results.push({ method: step.method, outcome });
     }

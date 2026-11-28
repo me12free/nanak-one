@@ -5,6 +5,8 @@ import { getSourceRecord } from "@/lib/services/records";
 import { PatientIdentityHeader } from "@/components/patient/PatientIdentityHeader";
 import { PatientTabs } from "@/components/patient/PatientTabs";
 import { JourneyTimeline } from "@/components/journey/JourneyTimeline";
+import { StayTimeline } from "@/components/flow/StayTimeline";
+import { patientStay } from "@/lib/services/patientFlow";
 import { SourcePanelShell } from "@/components/summary/SourcePanelShell";
 import { SourceRecordView } from "@/components/summary/SourceRecordView";
 import { EmptyState, ForbiddenPanel } from "@/components/ui/States";
@@ -45,10 +47,12 @@ export default async function JourneyPage({ params, searchParams }: { params: Pr
   const flagged = res.data.events.reduce((n, e) => n + e.flags.length, 0);
   const panel = !!(record && record.ok);
 
+  const stay = await load(() => patientStay(session, id));
   return (
     <div className="flex flex-col gap-4">
       <PatientIdentityHeader patient={patient} />
       <PatientTabs patientId={id} active="journey" show={tabsFor(session)} />
+      {stay?.ok && <StayTimeline events={stay.data.events} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold">Journey on {fmtDate(`${day}T12:00:00+03:00`)}</h2>

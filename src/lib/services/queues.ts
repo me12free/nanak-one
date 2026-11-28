@@ -5,6 +5,7 @@ import { writeAudit } from '@/lib/audit';
 import { assertCan } from '@/lib/rbac/guard';
 import { HttpError } from '@/lib/http/errors';
 import { nameSimilarity } from '@/lib/matching';
+import { markAppointmentArrived } from './patientFlow';
 import { displayName, fullName, getMatchContext, iso, isoReq, mrnTail, notFound } from './_shared';
 
 export const SIMILAR_NAME_MIN = 0.8;
@@ -124,6 +125,7 @@ export async function createTicket(
       patientId: input.patientId,
       details: { servicePoint, ticketNo: t.ticket_no },
     });
+    await markAppointmentArrived(tx, s, input.patientId, servicePoint, t.id);
     return t.id;
   });
   const rows = await sql.unsafe<TicketRow[]>(`${SELECT} WHERE t.id = $1`, [id]);

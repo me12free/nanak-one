@@ -52,7 +52,7 @@ const WHY: Record<IdMethod, string> = {
   guardian_confirms: "Ask the parent or guardian to say the patient's name and date of birth, and their own name.",
   photo_compare: 'Compare the photo on file with the person in front of you.',
   second_staff_attest: 'A second staff member who knows the patient confirms with their own sign-in.',
-  biometric: 'Use the certified biometric reader.',
+  biometric: "Face check: the camera compares the patient's face with the photo on file, on this hospital's server. It never counts on its own.",
 };
 
 const SPOKEN: IdMethod[] = ['patient_states_name_dob', 'phone_stated', 'guardian_confirms'];
@@ -69,12 +69,19 @@ function exclude(d: Draft, method: IdMethod, reason: string): void {
   if (!d.excluded.some((e) => e.method === method)) d.excluded.push({ method, reason });
 }
 
+/** Puts the face check at position `at`, followed by the ID document (face first, then the ID card). */
+function faceThenId(list: readonly IdMethod[], at: number): IdMethod[] {
+  const rest = list.filter((m) => m !== 'biometric' && m !== 'id_document');
+  const tail: IdMethod[] = list.includes('id_document') ? ['biometric', 'id_document'] : ['biometric'];
+  return [...rest.slice(0, at), ...tail, ...rest.slice(at)];
+}
+
 function base(profile: IdProfile): Draft {
   const d: Draft = { methods: [], excluded: [], unavailable: [], notes: [] };
   switch (profile.ageBand) {
     case 'neonate_lt_3m':
       d.methods = [...POLICY.planMethods.neonate_lt_3m];
-      exclude(d, 'biometric', 'Fingerprints and other biometrics are not usable for newborns.');
+      d.methods.push('biometric');
       exclude(d, 'photo_compare', "A newborn's face changes quickly, so a photo is not a reliable check.");
       exclude(d, 'patient_states_name_dob', 'A baby cannot state their own name.');
       exclude(d, 'id_document', 'Newborns usually have no identity document yet.');
@@ -89,15 +96,16 @@ function base(profile: IdProfile): Draft {
         d.methods = [...first.filter((m) => d.methods.includes(m)), ...d.methods.filter((m) => !first.includes(m))];
         d.notes.push('Adolescent: the patient states their own name and date of birth first; the parent or guardian confirms second.');
       }
-      exclude(d, 'biometric', 'Biometrics are not used to identify children.');
+      d.methods = d.methods.filter((m) => m !== 'biometric');
+      d.methods.splice(d.methods.indexOf('guardian_confirms') + 1, 0, 'biometric');
       d.notes.push('Child: children swap and lose wristband stickers, so never rely on the wristband alone.');
       break;
     case 'adult':
-      d.methods = [...POLICY.planMethods.adult];
+      d.methods = faceThenId(POLICY.planMethods.adult, 1);
       break;
     case 'elderly':
-      d.methods = [...POLICY.planMethods.elderly];
-      d.notes.push('Older patient: fingerprints and faces can be harder to match, so the biometric reader comes last.');
+      d.methods = faceThenId(POLICY.planMethods.elderly, 1);
+      d.notes.push('Older patient: faces can be harder to match, so the face check uses a stricter threshold.');
       break;
   }
   if (profile.ageUnknown) d.notes.push('Date of birth not recorded, so the adult check is used.');
@@ -106,8 +114,6 @@ function base(profile: IdProfile): Draft {
 
 function applyFlags(d: Draft, profile: IdProfile): void {
   const has = (f: IdFlag) => profile.flags.includes(f);
-
-  if (has('no_fingerprint')) exclude(d, 'biometric', 'Fingerprints are not usable for this patient.');
 
   if (has('visual_impairment')) {
     d.methods = [...d.methods.filter((m) => SPOKEN.includes(m)), ...d.methods.filter((m) => !SPOKEN.includes(m))];
@@ -125,8 +131,7 @@ function applyFlags(d: Draft, profile: IdProfile): void {
     exclude(d, 'patient_states_name_dob', 'The patient cannot speak for themselves right now.');
     exclude(d, 'phone_stated', 'The patient cannot speak for themselves right now.');
     exclude(d, 'mother_mrn', 'Not used for an emergency admission.');
-    exclude(d, 'biometric', 'Not used for an emergency admission.');
-    const order: IdMethod[] = ['photo_compare', 'id_document', 'guardian_confirms', 'second_staff_attest'];
+    const order: IdMethod[] = ['second_staff_attest', 'biometric', 'photo_compare', 'id_document', 'guardian_confirms'];
     d.methods = order.filter((m) => !d.excluded.some((e) => e.method === m));
     d.notes.push('Emergency: check with what is available (belongings, photo, relatives, a second staff member). An override with a reason is expected and will be reviewed.');
   }
@@ -138,7 +143,7 @@ function applyFlags(d: Draft, profile: IdProfile): void {
 
 function applyMissingData(d: Draft, profile: IdProfile): void {
   const missing: [IdMethod, boolean, string][] = [
-    ['photo_compare', profile.has.photo, 'No photo on file yet.'],
+    ['photo_compare', profile.has.photo, 'No photo on file: take one now (with consent).'],
     ['phone_stated', profile.has.phone, 'No phone number on file.'],
     ['mother_mrn', profile.has.motherLinked, 'No mother linked to this record.'],
     ['guardian_confirms', profile.has.guardian, 'No parent or guardian recorded.'],
@@ -147,7 +152,7 @@ function applyMissingData(d: Draft, profile: IdProfile): void {
   for (const [method, available, reason] of missing) {
     if (!available && d.methods.includes(method)) exclude(d, method, reason);
   }
-  // Shown as a step so the stance is visible: no certified engine, so no biometric check is offered (D30).
+  // Shown as a step so staff see why the face check is missing (no usable photo on file, or no face models).
   if (!profile.has.biometric && d.methods.includes('biometric')) {
     d.methods = d.methods.filter((m) => m !== 'biometric');
     d.unavailable.push('biometric');
@@ -159,20 +164,29 @@ function minor(profile: IdProfile): boolean {
 }
 
 const UNAVAILABLE_WHY: Partial<Record<IdMethod, string>> = {
-  biometric: 'Not available on this system: no certified biometric engine is connected. Compare the photo on file instead.',
+  biometric: 'Face check not available for this patient: no usable photo on file to compare with. Take a photo (with consent), or use another check.',
 };
 
 function adaptWhy(method: IdMethod, profile: IdProfile): string {
+  const emergency = profile.flags.includes('unconscious_or_emergency');
+  if (method === 'biometric') {
+    if (profile.ageBand === 'neonate_lt_3m') return "Face check is advice only for a newborn: it never counts. Confirm with the mother's band.";
+    if (emergency) return 'After the second staff member: a face check if the face can be read. It never counts on its own.';
+    if (profile.ageBand === 'child') return 'Face check with a stricter match level. The parent or guardian also confirms; a birth certificate has no photo.';
+    if (profile.ageBand === 'elderly') return 'Face check with a stricter match level, then the ID card.';
+    return 'Face check, then the ID card. The face is compared with the photo on file on this hospital\'s server; it never counts on its own.';
+  }
   if (method === 'phone_stated' && (profile.ageBand === 'neonate_lt_3m' || profile.ageBand === 'child'))
     return 'Ask the parent or guardian for the phone number on file. Type what you hear.';
   if (method === 'id_document' && minor(profile))
-    return 'Type the birth certificate or birth notification number the parent or guardian has with them. Only these two documents count for a child.';
+    return 'Type the birth certificate or birth notification number the parent or guardian has with them. Only these two documents count for a child. A birth certificate has no photo, so there is no card photo check.';
   if (method === 'id_document' && profile.flags.includes('no_documents'))
-    return "Type the refugee, alien or passport number from the patient's document.";
+    return "Type the refugee, alien or passport number from the patient's document. If the UNHCR or alien card has a photo, capture it to compare with the face.";
   if (method === 'id_document' && profile.flags.includes('unconscious_or_emergency'))
     return "Type the number from any ID document found in the patient's belongings.";
   if (method === 'guardian_confirms' && profile.flags.includes('unconscious_or_emergency'))
     return "Ask a relative who is present to say the patient's name and date of birth, and their own name.";
+  if (method === 'id_document') return 'Type the number from the ID document. If the card has a photo, capture it to compare with the face.';
   return WHY[method];
 }
 
@@ -192,7 +206,9 @@ export function idPlan(profile: IdProfile, context: VerifContext): IdPlan {
     d.notes.unshift('Another patient nearby has a similar name. Two checks are needed.');
 
   const methods: PlanMethod[] = d.methods.map((method) => ({ method, why: adaptWhy(method, profile) }));
-  const enoughMethods = methods.length >= requiredPasses;
+  // A newborn face check is advice only, and a face check never counts alone, so neither adds to the methods that can reach the required passes.
+  const countable = methods.filter((m) => m.method !== 'biometric').length + (profile.ageBand !== 'neonate_lt_3m' && methods.some((m) => m.method === 'biometric') ? 1 : 0);
+  const enoughMethods = countable >= requiredPasses && methods.some((m) => m.method !== 'biometric');
   if (!enoughMethods)
     d.notes.push(
       `Only ${methods.length} of the ${requiredPasses} checks needed can be done. Complete what you can, then override with a reason.`,

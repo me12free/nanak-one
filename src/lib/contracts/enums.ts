@@ -140,6 +140,8 @@ export const ACTIONS = [
   'queue.call',
   'case_review.run',
   'impact.view',
+  'admission.transfer',
+  'admission.discharge',
 ] as const;
 export const Action = z.enum(ACTIONS);
 export type Action = z.infer<typeof Action>;
@@ -156,6 +158,11 @@ export const AUDIT_ACTIONS = [
   'identity.verify',
   'identity.verify_failed',
   'identity.override',
+  'identity.face',
+  'identity.face_suspected_replay',
+  'identity.id_face',
+  'face.enrol',
+  'face.remove',
   'identity.profile_update',
   'photo.view',
   'photo.capture',
@@ -200,6 +207,13 @@ export const AUDIT_ACTIONS = [
   'link.reassign',
   'registration.check',
   'hmis.event',
+  'admission.transfer',
+  'admission.discharge',
+  'appointment.book',
+  'appointment.arrived',
+  'ai.handover',
+  'ai.discharge_summary',
+  'ai.verification_review',
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof AuditAction>;

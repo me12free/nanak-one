@@ -2,18 +2,19 @@
  * Builds the synthetic demo hospital: records.json (HMIS feed as SourceRecordInput[]),
  * extras.json (SeedExtras), ground-truth.json (true owner of every record, for eval-matching)
  * queue.json (today's OPD queue), labels.json (expected duplicates, watchdog and consistency
- * findings) and avatars/*.png. Every person, number and identifier here is fictional.
+ * findings). Patient photos come from photos/map.json (synthetic faces, see photos/ATTRIBUTION.md).
+ * Every person, number and identifier here is fictional.
  *
  * Run: npx tsx scripts/fixtures/build.ts
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalLab } from '../../src/lib/terminology/labs';
-import { renderAvatar } from './avatar';
 import { nameSimilarity } from '../../src/lib/matching/similarity';
 
 const OUT = dirname(fileURLToPath(import.meta.url));
+const PHOTO_MAP = JSON.parse(readFileSync(join(OUT, 'photos', 'map.json'), 'utf8')) as Record<string, string>;
 const DAY0 = Date.UTC(2026, 10, 29, 6, 0, 0);
 const H = 3_600_000;
 const D = 24 * H;
@@ -72,7 +73,6 @@ interface P {
   orders?: Ord[];
   flags?: string[];
   guardians?: { name: string; relation: 'mother' | 'father' | 'guardian' | 'spouse' | 'child' | 'sibling' | 'other'; guardianMrn?: string; phone?: string; primary?: boolean }[];
-  photo?: boolean;
   wristbandReprints?: number;
 }
 
@@ -104,7 +104,6 @@ const PATIENTS: P[] = [
       ord('ARTEMETHER_LUMEFANTRINE', 'medication', 'Artemether-lumefantrine 80/480 mg', 2, { dose: '80/480 mg', route: 'oral', frequency: 'twice daily', indication: 'Malaria' }),
       ord('INSULIN_SOLUBLE', 'medication', 'Soluble insulin 8 units', 1, { dose: '8 units', route: 'subcutaneous', frequency: 'before meals', indication: 'Diabetes, high sugars' }),
     ],
-    photo: true,
   },
   {
     mrn: 'DEMO-000417', given: 'Mohamed', family: 'Ahmed', sex: 'male', dob: '1958-10-11', phone: phone(2), nid: 'ID-DEMO-1002', sha: 'SHA-DEMO-2002',
@@ -121,7 +120,6 @@ const PATIENTS: P[] = [
       ord('INSULIN_SOLUBLE', 'medication', 'Soluble insulin 8 units', 1, { dose: '8 units', route: 'subcutaneous', frequency: 'before meals', indication: 'Type 2 diabetes' }),
       ord('METFORMIN', 'medication', 'Metformin 1 g', 3, { dose: '1 g', route: 'oral', frequency: 'twice daily', indication: 'Type 2 diabetes' }),
     ],
-    photo: true,
   },
   {
     mrn: 'DEMO-000301', given: 'Gurpreet', family: 'Kaur', sex: 'female', dob: '1992-06-01', phone: phone(3), nid: 'ID-DEMO-1003',
@@ -130,7 +128,6 @@ const PATIENTS: P[] = [
     meds: [med('INSULIN_SOLUBLE', 'Soluble insulin infusion', '6 units/hour', 'intravenous', 'continuous')],
     labs: [{ code: 'RBS', raw: 'GRBS', value: 24.5, unit: 'mmol/L', lo: 3.9, hi: 7.8, flag: 'H', daysAgo: 1 }, { code: 'UEC', raw: 'U/E/C', text: 'Potassium 3.4 mmol/L', flag: 'L', daysAgo: 1 }],
     orders: [ord('INSULIN_SOLUBLE', 'medication', 'Soluble insulin 6 units/hour', 1, { dose: '6 units/hour', route: 'intravenous', frequency: 'continuous', indication: 'DKA' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000302', given: 'Gurpreet', family: 'Kaur', sex: 'female', dob: '1955-02-17', phone: phone(4), nid: 'ID-DEMO-1004', sha: 'SHA-DEMO-2004',
@@ -143,7 +140,6 @@ const PATIENTS: P[] = [
       ord('FUROSEMIDE', 'medication', 'Furosemide 40 mg IV', 2, { dose: '40 mg', route: 'intravenous', frequency: 'twice daily', indication: 'Heart failure' }),
       ord('PSA', 'lab', 'PSA', 4, { indication: 'Prostate screen' }),
     ],
-    photo: true,
   },
   {
     mrn: 'DEMO-000303', given: 'Harpreet', family: 'Kaur', sex: 'female', dob: '1945-03-03', nid: 'ID-DEMO-1005', sha: 'SHA-DEMO-2005', otherNames: ['Harprit Kaur Sandhu'],
@@ -155,7 +151,6 @@ const PATIENTS: P[] = [
     orders: [ord('CEFTRIAXONE', 'medication', 'Ceftriaxone 1 g IV', 3, { dose: '1 g', route: 'intravenous', frequency: 'once daily', indication: 'Pneumonia' })],
     flags: ['no_fingerprint', 'visual_impairment'],
     guardians: [{ name: 'Jaspreet Kaur Sandhu', relation: 'child', phone: phone(5), primary: true }],
-    photo: true,
   },
   {
     mrn: 'DEMO-000304', given: 'Brian', family: 'Otieno', sex: 'male', dob: '1997-04-20', phone: phone(8),
@@ -163,7 +158,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'B54', text: 'Malaria, clinical' }],
     meds: [med('ARTESUNATE_IV', 'Artesunate', '2.4 mg/kg', 'intravenous', 'at 0, 12 and 24 hours')],
     orders: [ord('ARTESUNATE_IV', 'medication', 'Artesunate IV 2.4 mg/kg', 2, { dose: '2.4 mg/kg', route: 'intravenous', frequency: '12 hourly', indication: 'Severe malaria' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000305', given: 'Joseph', family: 'Wafula', sex: 'male', dob: '1980-07-07', phone: phone(9), nid: 'ID-DEMO-1007',
@@ -173,7 +167,6 @@ const PATIENTS: P[] = [
     meds: [med('PARACETAMOL', 'Paracetamol', '1 g', 'oral', 'every 6 hours')],
     labs: fbc(2, 14.1, 'male'),
     orders: [ord('AMOXICILLIN', 'medication', 'Amoxicillin 500 mg', 1, { dose: '500 mg', route: 'oral', frequency: 'three times daily', indication: 'Pneumonia' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000306', given: 'Peter', middle: 'Kiprotich', family: 'Cheruiyot', sex: 'male', dob: '1979-01-15', phone: phone(10), nid: 'ID-DEMO-1008', sha: 'SHA-DEMO-2008',
@@ -182,7 +175,6 @@ const PATIENTS: P[] = [
     meds: [med('RHZE', 'RHZE fixed-dose combination', '4 tablets', 'oral', 'once daily')],
     labs: [{ code: 'GENEXPERT', raw: 'GeneXpert', text: 'MTB detected, rifampicin resistance not detected', flag: 'POS', daysAgo: 6 }],
     orders: [ord('RHZE', 'medication', 'RHZE 4 tablets', 3, { dose: '4 tablets', route: 'oral', frequency: 'once daily', indication: 'Pulmonary TB' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000307', given: 'Fatuma', middle: 'Abdi', family: 'Hassan', sex: 'female', dob: '1968-08-21', phone: phone(11), nid: 'ID-DEMO-1009',
@@ -191,7 +183,6 @@ const PATIENTS: P[] = [
     meds: [med('AMLODIPINE', 'Amlodipine', '10 mg', 'oral', 'once daily')],
     labs: [{ code: 'UEC', raw: 'UECs', text: 'Within range', flag: 'N', daysAgo: 2 }],
     orders: [ord('AMLODIPINE', 'medication', 'Amlodipine 10 mg', 4, { dose: '10 mg', route: 'oral', frequency: 'once daily', indication: 'Hypertension' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000308', given: 'John', family: 'Kamau', sex: 'male', dob: '1966-05-05', phone: phone(12), nid: 'ID-DEMO-1010',
@@ -200,7 +191,6 @@ const PATIENTS: P[] = [
     meds: [med('WARFARIN', 'Warfarin', '5 mg', 'oral', 'once daily')],
     labs: [{ code: 'INR', raw: 'PT INR', value: 2.4, lo: 2, hi: 3, flag: 'N', daysAgo: 1 }],
     orders: [ord('WARFARIN', 'medication', 'Warfarin 5 mg', 10, { dose: '5 mg', route: 'oral', frequency: 'once daily', indication: 'AF' }), ord('INR', 'lab', 'INR', 22)],
-    photo: true,
   },
   {
     mrn: 'DEMO-000309', given: 'Samuel', family: 'Ouma', sex: 'male', dob: '1983-09-09', phone: phone(13), nid: 'ID-DEMO-1011',
@@ -209,7 +199,6 @@ const PATIENTS: P[] = [
     meds: [med('ASPIRIN', 'Aspirin', '300 mg', 'oral', 'once daily')],
     radiology: { daysAgo: 1, title: 'CT head', text: 'Left MCA territory infarct' },
     orders: [ord('ASPIRIN', 'medication', 'Aspirin 300 mg', 5, { dose: '300 mg', route: 'oral', frequency: 'once daily', indication: 'Stroke' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000310', given: 'Grace', middle: 'Wanjiku', family: 'Kamau', sex: 'female', dob: '1986-02-02', phone: phone(14), nid: 'ID-DEMO-1012',
@@ -217,7 +206,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'J45.9', text: 'Asthma' }],
     meds: [med('SALBUTAMOL', 'Salbutamol', '5 mg', 'nebulised', 'every 4 hours')],
     orders: [ord('SALBUTAMOL', 'medication', 'Salbutamol 5 mg nebuliser', 1, { dose: '5 mg', route: 'nebulised', frequency: 'every 4 hours', indication: 'Asthma' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000311', given: 'Harjit', family: 'Singh', sex: 'male', dob: '1963', phone: phone(15), nid: 'ID-DEMO-1013',
@@ -226,7 +214,6 @@ const PATIENTS: P[] = [
     meds: [med('ASPIRIN', 'Aspirin', '75 mg', 'oral', 'once daily')],
     labs: fbc(4, 13.9, 'male'),
     orders: [ord('ASPIRIN', 'medication', 'Aspirin 75 mg', 6, { dose: '75 mg', route: 'oral', frequency: 'once daily', indication: 'CAD' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000312', given: 'Lucy', middle: 'Njeri', family: 'Mwangi', sex: 'female', dob: '1975-11-30', phone: phone(16),
@@ -234,7 +221,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'D64.9', text: 'Anaemia' }],
     labs: fbc(2, 6.2, 'female'),
     orders: [ord('BLOOD_TRANSFUSION', 'medication', 'Packed red cells 1 unit', 2, { dose: '1 unit', route: 'intravenous', indication: 'Hb 6.2' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000313', given: 'Mary', middle: 'Achieng', family: 'Otieno', sex: 'female', dob: '1989-03-14', phone: phone(17),
@@ -242,7 +228,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'B20', text: 'HIV disease' }, { code: 'J18.9', text: 'Pneumonia' }],
     meds: [med('COTRIMOXAZOLE', 'Co-trimoxazole', '960 mg', 'oral', 'once daily'), med('CEFTRIAXONE', 'Ceftriaxone', '2 g', 'intravenous', 'once daily')],
     orders: [ord('COTRIMOXAZOLE', 'medication', 'Co-trimoxazole 960 mg', 4, { dose: '960 mg', route: 'oral', frequency: 'once daily', indication: 'HIV prophylaxis' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000314', given: 'Esther', middle: 'Akinyi', family: 'Odhiambo', sex: 'female', dob: '1994-07-22', phone: phone(18),
@@ -251,7 +236,6 @@ const PATIENTS: P[] = [
     meds: [med('ARTEMETHER_LUMEFANTRINE', 'Artemether-lumefantrine', '80/480 mg', 'oral', 'twice daily')],
     labs: [{ code: 'MALARIA_BS', raw: 'BS for MPs', text: 'P. falciparum seen, ++', flag: 'POS', daysAgo: 1 }],
     orders: [ord('ARTEMETHER_LUMEFANTRINE', 'medication', 'Artemether-lumefantrine 80/480 mg', 3, { dose: '80/480 mg', route: 'oral', frequency: 'twice daily', indication: 'Malaria' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000315', given: 'Hassan', middle: 'Omar', family: 'Said', sex: 'male', dob: '1960-01-19', phone: phone(19),
@@ -260,7 +244,6 @@ const PATIENTS: P[] = [
     meds: [med('FUROSEMIDE', 'Furosemide', '80 mg', 'oral', 'once daily')],
     labs: [{ code: 'CREATININE', raw: 'Serum creatinine', value: 402, unit: 'umol/L', lo: 60, hi: 110, flag: 'H', daysAgo: 2 }],
     orders: [ord('UEC', 'lab', 'Urea, electrolytes and creatinine', -48, { orderedDaysAgo: 3, indication: 'CKD monitoring' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000316', given: 'Daniel', family: 'Mutua', sex: 'male', dob: '1952-12-01', phone: phone(20),
@@ -269,7 +252,6 @@ const PATIENTS: P[] = [
     meds: [med('SALBUTAMOL', 'Salbutamol', '5 mg', 'nebulised', 'every 6 hours')],
     radiology: { daysAgo: 2, title: 'Chest X-ray', text: 'Hyperinflated lungs, no consolidation' },
     orders: [ord('SALBUTAMOL', 'medication', 'Salbutamol 5 mg nebuliser', 2, { dose: '5 mg', route: 'nebulised', frequency: 'every 6 hours', indication: 'COPD' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000317', given: 'Agnes', family: 'Chebet', sex: 'female', dob: '1999-05-25', phone: phone(21),
@@ -278,7 +260,6 @@ const PATIENTS: P[] = [
     meds: [med('CEFTRIAXONE', 'Ceftriaxone', '1 g', 'intravenous', 'once daily')],
     labs: [{ code: 'URINALYSIS', raw: 'Urine routine', text: 'Nitrites positive, leucocytes +++', flag: 'A', daysAgo: 1 }],
     orders: [ord('CEFTRIAXONE', 'medication', 'Ceftriaxone 1 g IV', 5, { dose: '1 g', route: 'intravenous', frequency: 'once daily', indication: 'UTI' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000318', given: 'Paul', family: 'Kiplagat', sex: 'male', dob: '1970-08-08', phone: phone(22),
@@ -286,7 +267,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'I80.2', text: 'Deep vein thrombosis, left leg' }],
     meds: [med('ENOXAPARIN', 'Enoxaparin', '80 mg', 'subcutaneous', 'twice daily')],
     orders: [ord('ENOXAPARIN', 'medication', 'Enoxaparin 80 mg', 2, { dose: '80 mg', route: 'subcutaneous', frequency: 'twice daily', indication: 'DVT' })],
-    photo: true,
   },
 
   // ---------------- Paediatric and Maternity Ward ----------------
@@ -297,7 +277,6 @@ const PATIENTS: P[] = [
     meds: [med('PARACETAMOL', 'Paracetamol', '1 g', 'oral', 'every 6 hours'), med('IRON_SUCROSE', 'Iron sucrose', '200 mg', 'intravenous', 'once')],
     labs: fbc(3, 9.8, 'female'),
     orders: [ord('PARACETAMOL', 'medication', 'Paracetamol 1 g', 2, { dose: '1 g', route: 'oral', frequency: 'every 6 hours', indication: 'Pain' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000402', given: 'Baby of Mary Wanjiku', family: 'Kamau', sex: 'female', dob: '2026-11-26', phone: phone(30),
@@ -305,7 +284,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'Z38.0', text: 'Newborn, born in hospital' }],
     orders: [ord('PARACETAMOL', 'medication', 'Paracetamol 15 mg/kg', 6, { dose: '45 mg', route: 'oral', frequency: 'every 6 hours', indication: 'Fever' })],
     guardians: [{ name: 'Mary Wanjiku Kamau', relation: 'mother', guardianMrn: 'DEMO-000401', phone: phone(30), primary: true }],
-    photo: false,
   },
   {
     mrn: 'DEMO-000403', given: 'Mary', middle: 'Wanjiku', family: 'Kamau', sex: 'female', dob: '1978-03-04', phone: phone(31), nid: 'ID-DEMO-1103',
@@ -313,7 +291,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'D50.9', text: 'Iron deficiency anaemia' }],
     labs: fbc(2, 7.9, 'female'),
     orders: [ord('IRON_SUCROSE', 'medication', 'Iron sucrose 200 mg IV', 3, { dose: '200 mg', route: 'intravenous', frequency: 'once', indication: 'Iron deficiency' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000404', given: 'Mary', middle: 'Wanjiku', family: 'Njoroge', sex: 'female', dob: '1991-11-02', phone: phone(32), sha: 'SHA-DEMO-2104',
@@ -321,7 +298,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'O13', text: 'Gestational hypertension, pregnancy 36 weeks' }],
     meds: [med('AMLODIPINE', 'Nifedipine', '20 mg', 'oral', 'twice daily')],
     orders: [ord('US_OBSTETRIC', 'imaging', 'Obstetric ultrasound', 4, { indication: 'Growth scan, 36 weeks' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000405', given: 'Fatuma', family: 'Abdi', sex: 'female', dob: '2000-04-10', phone: phone(11),
@@ -330,14 +306,12 @@ const PATIENTS: P[] = [
     labs: [...fbc(1, 8.6, 'female'), { code: 'HCG', raw: 'PDT', text: 'Positive', flag: 'POS', daysAgo: 200 }],
     orders: [ord('IRON_SUCROSE', 'medication', 'Iron sucrose 200 mg IV', 5, { dose: '200 mg', route: 'intravenous', frequency: 'once', indication: 'Anaemia in pregnancy' })],
     guardians: [{ name: 'Fatuma Abdi Hassan', relation: 'mother', guardianMrn: 'DEMO-000307', phone: phone(11) }],
-    photo: true,
   },
   {
     mrn: 'DEMO-000406', given: 'Grace', middle: 'Wanjiru', family: 'Kamau', sex: 'female', dob: '1985-09-09', phone: phone(33), nid: 'ID-DEMO-1106',
     ward: { code: 'PMW', bed: 'M4', daysAgo: 1, attending: DR.obs, dx: 'Pregnancy 32 weeks, reduced movements' },
     conditions: [{ code: 'O36.8', text: 'Pregnancy 32 weeks, reduced fetal movements' }],
     orders: [ord('US_OBSTETRIC', 'imaging', 'Obstetric ultrasound', 2, { indication: 'Reduced fetal movements' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000407', given: 'Kevin', family: 'Omondi', sex: 'male', dob: '2019-08-14', phone: phone(34),
@@ -346,7 +320,6 @@ const PATIENTS: P[] = [
     meds: [med('AMOXICILLIN', 'Amoxicillin', '250 mg', 'oral', 'three times daily')],
     orders: [ord('AMOXICILLIN', 'medication', 'Amoxicillin 250 mg', 1, { dose: '250 mg', route: 'oral', frequency: 'three times daily', indication: 'Pneumonia' })],
     guardians: [{ name: 'Beatrice Achieng Omondi', relation: 'mother', phone: phone(34), primary: true }],
-    photo: true,
   },
   {
     mrn: 'DEMO-000408', given: 'Kelvin', family: 'Omondi', sex: 'male', dob: '2019-08-14', phone: phone(34),
@@ -359,7 +332,6 @@ const PATIENTS: P[] = [
       ord('DOXYCYCLINE', 'medication', 'Doxycycline 100 mg', 3, { dose: '100 mg', route: 'oral', frequency: 'twice daily', indication: 'Malaria' }),
     ],
     guardians: [{ name: 'Beatrice Achieng Omondi', relation: 'mother', phone: phone(34), primary: true }],
-    photo: true,
   },
   {
     mrn: 'DEMO-000409', given: 'Faith', family: 'Wambui', sex: 'female', dob: '2017-02-19', phone: phone(35),
@@ -370,7 +342,6 @@ const PATIENTS: P[] = [
     orders: [ord('BLOOD_TRANSFUSION', 'medication', 'Packed red cells 10 ml/kg', 3, { dose: '280 ml', route: 'intravenous', indication: 'Sickle cell crisis, Hb 6.9' })],
     guardians: [{ name: 'Joyce Wambui', relation: 'mother', phone: phone(35), primary: true }],
     wristbandReprints: 1,
-    photo: true,
   },
   {
     mrn: 'DEMO-000410', given: 'Zainab', family: 'Yusuf', sex: 'female', dob: '2022-06-30', phone: phone(36),
@@ -379,7 +350,6 @@ const PATIENTS: P[] = [
     meds: [med('SALBUTAMOL', 'Salbutamol', '2.5 mg', 'nebulised', 'every 6 hours')],
     orders: [ord('SALBUTAMOL', 'medication', 'Salbutamol 2.5 mg nebuliser', 2, { dose: '2.5 mg', route: 'nebulised', frequency: 'every 6 hours', indication: 'Bronchiolitis' })],
     guardians: [{ name: 'Amina Yusuf', relation: 'mother', phone: phone(36), primary: true }],
-    photo: true,
   },
   {
     mrn: 'DEMO-000411', given: 'Aisha', family: 'Mohamed', sex: 'female', dob: '2016-10-05', phone: phone(37),
@@ -389,7 +359,6 @@ const PATIENTS: P[] = [
     labs: [{ code: 'MALARIA_RDT', raw: 'Malaria RDT', text: 'Positive', flag: 'POS', daysAgo: 1 }],
     orders: [ord('ARTEMETHER_LUMEFANTRINE', 'medication', 'Artemether-lumefantrine 80/480 mg', 4, { dose: '80/480 mg', route: 'oral', frequency: 'twice daily', indication: 'Malaria' })],
     guardians: [{ name: 'Halima Mohamed', relation: 'mother', phone: phone(37), primary: true }],
-    photo: true,
   },
   {
     mrn: 'DEMO-000412', given: 'Ian', family: 'Mwangi', sex: 'male', dob: '2024-09-12', phone: phone(38),
@@ -398,7 +367,6 @@ const PATIENTS: P[] = [
     labs: [{ code: 'UEC', raw: 'Electrolytes', text: 'Sodium 131 mmol/L', flag: 'L', daysAgo: 2 }],
     orders: [ord('UEC', 'lab', 'Urea, electrolytes and creatinine', 6)],
     guardians: [{ name: 'Ann Wairimu', relation: 'mother', phone: phone(38), primary: true }],
-    photo: true,
   },
   {
     mrn: 'DEMO-000413', given: 'Neema', family: 'Wanjiru', sex: 'female', dob: '2021-01-17', phone: phone(39),
@@ -406,14 +374,12 @@ const PATIENTS: P[] = [
     conditions: [{ text: 'Fever under investigation' }],
     orders: [ord('MALARIA_RDT', 'lab', 'Malaria rapid test', 1), ord('FBC', 'lab', 'Full blood count', 1)],
     guardians: [{ name: 'Lilian Wanjiru', relation: 'mother', phone: phone(39), primary: true }],
-    photo: true,
   },
   {
     mrn: 'DEMO-000414', given: 'Sharon', family: 'Chepkemoi', sex: 'female', dob: '2002-03-08', phone: phone(40),
     ward: { code: 'PMW', bed: 'M5', daysAgo: 1, attending: DR.obs, dx: 'In labour' },
     conditions: [{ code: 'O80', text: 'Labour, term pregnancy' }],
     orders: [ord('OXYTOCIN', 'medication', 'Oxytocin 10 IU', 1, { dose: '10 IU', route: 'intramuscular', frequency: 'once after delivery', indication: 'Third stage of labour' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000415', given: 'Purity', family: 'Muthoni', sex: 'female', dob: '1997-12-24', phone: phone(41),
@@ -421,7 +387,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'O21.1', text: 'Hyperemesis gravidarum, 10 weeks' }],
     labs: [{ code: 'HCG', raw: 'Urine hCG', text: 'Positive', flag: 'POS', daysAgo: 2 }],
     orders: [ord('US_OBSTETRIC', 'imaging', 'Obstetric ultrasound', 6, { indication: 'Dating scan' })],
-    photo: true,
   },
 
   // ---------------- Surgical Ward ----------------
@@ -431,7 +396,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'S06.9', text: 'Head injury, unconscious on arrival' }],
     orders: [ord('CT_HEAD', 'imaging', 'CT head', 1, { indication: 'Head injury, GCS 8' })],
     flags: ['unconscious_or_emergency', 'no_id'],
-    photo: true,
   },
   {
     mrn: 'DEMO-000501', given: 'Jane', middle: 'Wairimu', family: 'Mwangi', sex: 'female', dob: '1988-06-15', phone: phone(50), sha: 'SHA-DEMO-2301', otherNames: ['Jane Wairimu Kamau'],
@@ -439,7 +403,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'K35.8', text: 'Acute appendicitis' }],
     meds: [med('CEFTRIAXONE', 'Ceftriaxone', '1 g', 'intravenous', 'once daily'), med('PARACETAMOL', 'Paracetamol', '1 g', 'intravenous', 'every 6 hours')],
     orders: [ord('CEFTRIAXONE', 'medication', 'Ceftriaxone 1 g IV', 4, { dose: '1 g', route: 'intravenous', frequency: 'once daily', indication: 'Appendicitis' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000502', given: 'Samuel', middle: 'Kariuki', family: 'Ndungu', sex: 'male', dob: '1975-10-10', phone: phone(51), nid: 'ID-DEMO-1202',
@@ -449,14 +412,12 @@ const PATIENTS: P[] = [
     orders: [ord('ENOXAPARIN', 'medication', 'Enoxaparin 40 mg', 5, { dose: '40 mg', route: 'subcutaneous', frequency: 'once daily', indication: 'Post-operative thromboprophylaxis' })],
     flags: ['visual_impairment'],
     guardians: [{ name: 'Ruth Wanjiru Ndungu', relation: 'spouse', phone: phone(52), primary: true }],
-    photo: true,
   },
   {
     mrn: 'DEMO-000503', given: 'David', middle: 'Mwangi', family: 'Karanja', sex: 'male', dob: '1986-04-04', phone: phone(53), nid: 'ID-DEMO-1203',
     ward: { code: 'SUR', bed: 'S5', daysAgo: 1, attending: DR.sur, dx: 'Abdominal pain' },
     conditions: [{ code: 'R10.4', text: 'Abdominal pain, cause not yet known' }],
     orders: [ord('US_OBSTETRIC', 'imaging', 'Obstetric ultrasound', 2, { indication: 'Abdominal pain' }), ord('PARACETAMOL', 'medication', 'Paracetamol 1 g', 1, { dose: '1 g', route: 'oral', frequency: 'every 6 hours', indication: 'Pain' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000504', given: 'Harjit', family: 'Singh', sex: 'male', dob: '2007-03-21', phone: phone(54),
@@ -465,7 +426,6 @@ const PATIENTS: P[] = [
     meds: [med('PARACETAMOL', 'Paracetamol', '1 g', 'oral', 'every 6 hours'), med('ENOXAPARIN', 'Enoxaparin', '40 mg', 'subcutaneous', 'once daily')],
     radiology: { daysAgo: 2, title: 'X-ray left femur', text: 'Mid-shaft fracture, displaced' },
     orders: [ord('ENOXAPARIN', 'medication', 'Enoxaparin 40 mg', 6, { dose: '40 mg', route: 'subcutaneous', frequency: 'once daily', indication: 'Immobility after fracture, thromboprophylaxis' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000505', given: 'Kennedy', middle: 'Otieno', family: 'Ouma', sex: 'male', dob: '1993-09-01', phone: phone(55),
@@ -473,7 +433,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'S82.2', text: 'Fracture of tibia' }],
     meds: [med('PARACETAMOL', 'Paracetamol', '1 g', 'oral', 'every 6 hours')],
     orders: [ord('PARACETAMOL', 'medication', 'Paracetamol 1 g', 2, { dose: '1 g', route: 'oral', frequency: 'every 6 hours', indication: 'Pain' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000506', given: 'Mercy', family: 'Wanjiku', sex: 'female', dob: '1981-01-27', phone: phone(56),
@@ -482,7 +441,6 @@ const PATIENTS: P[] = [
     meds: [med('CEFTRIAXONE', 'Ceftriaxone', '2 g', 'intravenous', 'once daily')],
     labs: [{ code: 'LFT', raw: 'LFTs', text: 'ALP raised, bilirubin normal', flag: 'A', daysAgo: 2 }],
     orders: [ord('CEFTRIAXONE', 'medication', 'Ceftriaxone 2 g IV', 3, { dose: '2 g', route: 'intravenous', frequency: 'once daily', indication: 'Cholecystitis' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000507', given: 'Abdi', middle: 'Noor', family: 'Farah', sex: 'male', dob: '1965-06-06', phone: phone(57),
@@ -491,14 +449,12 @@ const PATIENTS: P[] = [
     meds: [med('INSULIN_PREMIXED', 'Premixed insulin 30/70', '20 units', 'subcutaneous', 'twice daily'), med('CEFTRIAXONE', 'Ceftriaxone', '1 g', 'intravenous', 'once daily')],
     labs: [{ code: 'HBA1C', raw: 'Glycated haemoglobin', value: 10.2, unit: '%', lo: 4, hi: 6, flag: 'H', daysAgo: 4 }],
     orders: [ord('INSULIN_PREMIXED', 'medication', 'Premixed insulin 30/70 20 units', 2, { dose: '20 units', route: 'subcutaneous', frequency: 'twice daily', indication: 'Type 2 diabetes' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000508', given: 'Lydia', family: 'Moraa', sex: 'female', dob: '1977-08-18', phone: phone(58),
     ward: { code: 'SUR', bed: 'S10', daysAgo: 1, attending: DR.sur2, dx: 'Breast lump for biopsy' },
     conditions: [{ code: 'N63', text: 'Breast lump, left' }],
     orders: [ord('MAMMOGRAM', 'imaging', 'Mammogram', 8, { indication: 'Breast lump' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000509', given: 'Elijah', family: 'Mutiso', sex: 'male', dob: '1959-02-14', phone: phone(59),
@@ -506,7 +462,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'N40', text: 'Benign prostatic hyperplasia' }],
     labs: [{ code: 'PSA', raw: 'Prostate specific antigen', value: 6.8, unit: 'ng/mL', lo: 0, hi: 4, flag: 'H', daysAgo: 30 }],
     orders: [ord('PSA', 'lab', 'PSA', 20, { indication: 'BPH follow-up' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000510', given: 'Hellen', family: 'Nyambura', sex: 'female', dob: '1990-11-11', phone: phone(60),
@@ -515,7 +470,6 @@ const PATIENTS: P[] = [
     meds: [med('PARACETAMOL', 'Paracetamol', '1 g', 'intravenous', 'every 6 hours')],
     labs: fbc(1, 12.9, 'female'),
     orders: [ord('FBC', 'lab', 'Full blood count', 10)],
-    photo: true,
   },
   {
     mrn: 'DEMO-000511', given: 'Collins', family: 'Barasa', sex: 'male', dob: '2001-07-03', phone: phone(61),
@@ -523,7 +477,6 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'S21.1', text: 'Open wound of chest wall' }],
     radiology: { daysAgo: 1, title: 'Chest X-ray', text: 'Small left pneumothorax' },
     orders: [ord('XR_CHEST', 'imaging', 'Chest X-ray', 3, { indication: 'Pneumothorax follow-up' })],
-    photo: true,
   },
   {
     mrn: 'DEMO-000512', given: 'Brian', family: 'Kipchumba', sex: 'male', dob: '2014-05-29', phone: phone(62),
@@ -532,7 +485,6 @@ const PATIENTS: P[] = [
     meds: [med('CEFTRIAXONE', 'Ceftriaxone', '1 g', 'intravenous', 'once daily')],
     orders: [ord('CEFTRIAXONE', 'medication', 'Ceftriaxone 1 g IV', 5, { dose: '1 g', route: 'intravenous', frequency: 'once daily', indication: 'Appendicitis' })],
     guardians: [{ name: 'Gladys Kipchumba', relation: 'mother', phone: phone(63), primary: true }],
-    photo: true,
   },
 
   // ---------------- Outpatients (not admitted) ----------------
@@ -541,39 +493,33 @@ const PATIENTS: P[] = [
     conditions: [{ code: 'E11.9', text: 'Type 2 diabetes mellitus' }],
     meds: [med('METFORMIN', 'Metformin', '500 mg', 'oral', 'twice daily')],
     outpatient: { daysAgo: 14, title: 'Diabetes clinic visit' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000602', given: 'Harjit', family: 'Singh', sex: 'male', dob: '1981-07-12', phone: phone(71), nid: 'ID-DEMO-1302',
     conditions: [{ code: 'I10', text: 'Hypertension' }],
     meds: [med('AMLODIPINE', 'Amlodipine', '5 mg', 'oral', 'once daily')],
     outpatient: { daysAgo: 30, title: 'Hypertension clinic' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000603', given: 'Amina', family: 'Yusuf', sex: 'female', dob: '1995-02-02', phone: phone(36),
     outpatient: { daysAgo: 90, title: 'Family planning clinic' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000604', given: 'Jaspal', family: 'Kaur', sex: 'female', dob: '1969-12-05', phone: phone(72),
     conditions: [{ code: 'E03.9', text: 'Hypothyroidism' }],
     labs: [{ code: 'TSH', raw: 'TSH', value: 7.9, unit: 'mIU/L', lo: 0.4, hi: 4, flag: 'H', daysAgo: 20 }],
     outpatient: { daysAgo: 20, title: 'Medical clinic' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000605', given: 'Grace', middle: 'Akinyi', family: 'Ochieng', sex: 'female', dob: '1987-04-16', phone: phone(73),
     conditions: [{ code: 'B20', text: 'HIV disease, stable on treatment' }],
     meds: [med('COTRIMOXAZOLE', 'Co-trimoxazole', '960 mg', 'oral', 'once daily')],
     outpatient: { daysAgo: 40, title: 'Comprehensive care clinic' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000606', given: 'Joseph', family: 'Kamau', sex: 'male', dob: '1949-06-21', phone: phone(74),
     conditions: [{ code: 'N40', text: 'Benign prostatic hyperplasia' }],
     outpatient: { daysAgo: 10, title: 'Urology clinic' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000607', given: 'Rose', family: 'Atieno', sex: 'female', dob: '1972-10-02', phone: phone(75),
@@ -581,13 +527,11 @@ const PATIENTS: P[] = [
     meds: [med('METFORMIN', 'Metformin', '1 g', 'oral', 'twice daily')],
     labs: [{ code: 'FBS', raw: 'FBS', value: 8.9, unit: 'mmol/L', lo: 3.9, hi: 5.6, flag: 'H', daysAgo: 7 }],
     outpatient: { daysAgo: 7, title: 'Diabetes clinic visit' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000608', given: 'Moses', family: 'Odhiambo', sex: 'male', dob: '1990-03-03', phone: phone(76),
     conditions: [{ code: 'J45.9', text: 'Asthma' }],
     outpatient: { daysAgo: 5, title: 'Medical clinic' },
-    photo: true,
   },
 
   // ---------------- Double registrations (same person registered twice; D19) ----------------
@@ -595,37 +539,31 @@ const PATIENTS: P[] = [
     mrn: 'DEMO-000123', given: 'Peter', middle: 'Mwangi', family: 'Kamau', sex: 'male', dob: '1984-02-11', phone: phone(80),
     conditions: [{ code: 'I10', text: 'Hypertension' }],
     outpatient: { daysAgo: 200, title: 'Medical clinic' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000132', given: 'Peter', middle: 'Mwangi', family: 'Kamau', sex: 'male', dob: '1984-02-11', phone: phone(80),
     conditions: [{ code: 'I10', text: 'Hypertension, review' }],
     meds: [med('AMLODIPINE', 'Amlodipine', '5 mg', 'oral', 'once daily')],
     outpatient: { daysAgo: 12, title: 'Medical clinic' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000708', given: 'Odhiambo', family: 'Moses', sex: 'male', dob: '1990-03-03', phone: phone(76),
     outpatient: { daysAgo: 300, title: 'Casualty visit' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000711', given: 'Baby of Achieng', family: 'Odhiambo', sex: 'female', dob: '2026-09-02', phone: phone(81),
     conditions: [{ code: 'Z38.0', text: 'Newborn, born in hospital' }],
     outpatient: { daysAgo: 86, title: 'Newborn discharge' },
-    photo: false,
   },
   {
     mrn: 'DEMO-000912', given: 'Imani', middle: 'Akinyi', family: 'Odhiambo', sex: 'female', dob: '2026-09-02', phone: phone(81),
     conditions: [{ code: 'J21.9', text: 'Bronchiolitis' }],
     outpatient: { daysAgo: 2, title: 'Child welfare clinic' },
     guardians: [{ name: 'Achieng Odhiambo', relation: 'mother', phone: phone(81), primary: true }],
-    photo: false,
   },
   {
     mrn: 'DEMO-000615', given: 'Grace', family: 'Ochieng', sex: 'female', dob: '1987-04-16', phone: phone(73),
     outpatient: { daysAgo: 400, title: 'Casualty visit' },
-    photo: true,
   },
 
   // ---------------- OPD queue today: two Mohammed Ali waiting (D19 queue caller) ----------------
@@ -633,14 +571,12 @@ const PATIENTS: P[] = [
     mrn: 'DEMO-000801', given: 'Mohammed', family: 'Ali', sex: 'male', dob: '1981-05-17', phone: phone(82),
     conditions: [{ code: 'J06.9', text: 'Upper respiratory infection' }],
     outpatient: { daysAgo: 0, title: 'General outpatient clinic' },
-    photo: true,
   },
   {
     mrn: 'DEMO-000802', given: 'Muhammad', family: 'Ali', sex: 'male', dob: '1949-12-02', phone: phone(83),
     conditions: [{ code: 'E11.9', text: 'Type 2 diabetes mellitus' }, { code: 'I10', text: 'Hypertension' }],
     meds: [med('METFORMIN', 'Metformin', '1 g', 'oral', 'twice daily')],
     outpatient: { daysAgo: 0, title: 'General outpatient clinic' },
-    photo: true,
   },
 ];
 
@@ -922,7 +858,6 @@ function newPerson(opts: { sex?: Sex; minAge?: number; maxAge?: number } = {}): 
       conditions: [{ code: dx.code, text: dx.text }],
       ...(dx.med ? { meds: [dx.med] } : {}),
       outpatient: { daysAgo: 3 + Math.floor(rnd() * 300), title: age < 12 ? 'Child welfare clinic' : 'General outpatient clinic' },
-      photo: true,
     };
   }
 }
@@ -973,28 +908,28 @@ for (let i = 0; i < 25; i++) {
 // Same-name pairs that are different people (must not be proposed as duplicates).
 const pairs: [P, P, string][] = [
   [
-    { mrn: nextMrn(), given: 'Mary', middle: 'Wanjiku', family: 'Kariuki', sex: 'female', dob: '1993-08-14', phone: nextPhone(), conditions: [{ code: 'Z34.9', text: 'Antenatal care, 24 weeks' }], outpatient: { daysAgo: 0, title: 'MCH clinic' }, photo: true },
-    { mrn: nextMrn(), given: 'Mary', middle: 'Wanjiku', family: 'Kariuki', sex: 'female', dob: '1968-02-27', phone: nextPhone(), conditions: [{ code: 'I10', text: 'Hypertension' }], meds: [med('AMLODIPINE', 'Amlodipine', '10 mg', 'oral', 'once daily')], outpatient: { daysAgo: 0, title: 'General outpatient clinic' }, photo: true },
+    { mrn: nextMrn(), given: 'Mary', middle: 'Wanjiku', family: 'Kariuki', sex: 'female', dob: '1993-08-14', phone: nextPhone(), conditions: [{ code: 'Z34.9', text: 'Antenatal care, 24 weeks' }], outpatient: { daysAgo: 0, title: 'MCH clinic' } },
+    { mrn: nextMrn(), given: 'Mary', middle: 'Wanjiku', family: 'Kariuki', sex: 'female', dob: '1968-02-27', phone: nextPhone(), conditions: [{ code: 'I10', text: 'Hypertension' }], meds: [med('AMLODIPINE', 'Amlodipine', '10 mg', 'oral', 'once daily')], outpatient: { daysAgo: 0, title: 'General outpatient clinic' } },
     'Two Mary Wanjiku Kariuki waiting today',
   ],
   [
-    { mrn: nextMrn(), given: 'Baby A of Achieng', family: 'Wekesa', sex: 'female', dob: '2026-11-25', phone: phone(84), conditions: [{ code: 'Z38.3', text: 'Twin newborn, born in hospital' }], outpatient: { daysAgo: 0, title: 'Newborn review' }, guardians: [{ name: 'Achieng Wekesa', relation: 'mother', phone: phone(84), primary: true }], photo: false },
-    { mrn: nextMrn(), given: 'Baby B of Achieng', family: 'Wekesa', sex: 'male', dob: '2026-11-25', phone: phone(84), conditions: [{ code: 'Z38.3', text: 'Twin newborn, born in hospital' }], outpatient: { daysAgo: 0, title: 'Newborn review' }, guardians: [{ name: 'Achieng Wekesa', relation: 'mother', phone: phone(84), primary: true }], photo: false },
+    { mrn: nextMrn(), given: 'Baby A of Achieng', family: 'Wekesa', sex: 'female', dob: '2026-11-25', phone: phone(84), conditions: [{ code: 'Z38.3', text: 'Twin newborn, born in hospital' }], outpatient: { daysAgo: 0, title: 'Newborn review' }, guardians: [{ name: 'Achieng Wekesa', relation: 'mother', phone: phone(84), primary: true }] },
+    { mrn: nextMrn(), given: 'Baby B of Achieng', family: 'Wekesa', sex: 'male', dob: '2026-11-25', phone: phone(84), conditions: [{ code: 'Z38.3', text: 'Twin newborn, born in hospital' }], outpatient: { daysAgo: 0, title: 'Newborn review' }, guardians: [{ name: 'Achieng Wekesa', relation: 'mother', phone: phone(84), primary: true }] },
     'Twins Baby A and Baby B of Achieng Wekesa',
   ],
   [
-    { mrn: nextMrn(), given: 'John', family: 'Otieno', sex: 'male', dob: '1979-04-02', phone: nextPhone(), conditions: [{ code: 'I10', text: 'Hypertension' }], outpatient: { daysAgo: 0, title: 'General outpatient clinic' }, photo: true },
-    { mrn: nextMrn(), given: 'John', family: 'Otieno', sex: 'male', dob: '2001-10-19', phone: nextPhone(), conditions: [{ code: 'S93.4', text: 'Ankle sprain' }], outpatient: { daysAgo: 0, title: 'General outpatient clinic' }, photo: true },
+    { mrn: nextMrn(), given: 'John', family: 'Otieno', sex: 'male', dob: '1979-04-02', phone: nextPhone(), conditions: [{ code: 'I10', text: 'Hypertension' }], outpatient: { daysAgo: 0, title: 'General outpatient clinic' } },
+    { mrn: nextMrn(), given: 'John', family: 'Otieno', sex: 'male', dob: '2001-10-19', phone: nextPhone(), conditions: [{ code: 'S93.4', text: 'Ankle sprain' }], outpatient: { daysAgo: 0, title: 'General outpatient clinic' } },
     'Two John Otieno in the same queue',
   ],
   [
-    { mrn: nextMrn(), given: 'Fatuma', family: 'Hassan', sex: 'female', dob: '1985-01-30', phone: nextPhone(), conditions: [{ code: 'E11.9', text: 'Type 2 diabetes mellitus' }], meds: [med('METFORMIN', 'Metformin', '1 g', 'oral', 'twice daily')], outpatient: { daysAgo: 12, title: 'Diabetes clinic visit' }, photo: true },
-    { mrn: nextMrn(), given: 'Fatuma', family: 'Hassan', sex: 'female', dob: '2010-07-07', phone: nextPhone(), conditions: [{ code: 'J45.9', text: 'Asthma' }], outpatient: { daysAgo: 30, title: 'Child welfare clinic' }, photo: true },
+    { mrn: nextMrn(), given: 'Fatuma', family: 'Hassan', sex: 'female', dob: '1985-01-30', phone: nextPhone(), conditions: [{ code: 'E11.9', text: 'Type 2 diabetes mellitus' }], meds: [med('METFORMIN', 'Metformin', '1 g', 'oral', 'twice daily')], outpatient: { daysAgo: 12, title: 'Diabetes clinic visit' } },
+    { mrn: nextMrn(), given: 'Fatuma', family: 'Hassan', sex: 'female', dob: '2010-07-07', phone: nextPhone(), conditions: [{ code: 'J45.9', text: 'Asthma' }], outpatient: { daysAgo: 30, title: 'Child welfare clinic' } },
     'Fatuma Hassan, adult and adolescent',
   ],
   [
-    { mrn: nextMrn(), given: 'Peter', family: 'Njoroge', sex: 'male', dob: '1962-12-12', phone: nextPhone(), conditions: [{ code: 'N40', text: 'Benign prostatic hyperplasia' }], outpatient: { daysAgo: 40, title: 'Urology clinic' }, photo: true },
-    { mrn: nextMrn(), given: 'Peter', family: 'Njoroge', sex: 'male', dob: '1990-03-21', phone: nextPhone(), conditions: [{ code: 'K29.7', text: 'Gastritis' }], outpatient: { daysAgo: 2, title: 'General outpatient clinic' }, photo: true },
+    { mrn: nextMrn(), given: 'Peter', family: 'Njoroge', sex: 'male', dob: '1962-12-12', phone: nextPhone(), conditions: [{ code: 'N40', text: 'Benign prostatic hyperplasia' }], outpatient: { daysAgo: 40, title: 'Urology clinic' } },
+    { mrn: nextMrn(), given: 'Peter', family: 'Njoroge', sex: 'male', dob: '1990-03-21', phone: nextPhone(), conditions: [{ code: 'K29.7', text: 'Gastritis' }], outpatient: { daysAgo: 2, title: 'General outpatient clinic' } },
     'Two Peter Njoroge',
   ],
 ];
@@ -1006,15 +941,15 @@ sameNameLabels.push({ a: 'DEMO-000301', b: 'DEMO-000302', note: 'Two Gurpreet Ka
 
 // A child registered with the guardian's national ID (POLICY_VIOLATION).
 const guardianId = 'ID-DEMO-3999';
-const mum: P = { mrn: nextMrn(), given: 'Rehema', middle: 'Nekesa', family: 'Wanyama', sex: 'female', dob: '1991-05-05', phone: nextPhone(), nid: guardianId, conditions: [{ code: 'Z34.9', text: 'Antenatal care, normal pregnancy' }], outpatient: { daysAgo: 0, title: 'MCH clinic' }, photo: true };
-const kid: P = { mrn: nextMrn(), given: 'Baraka', family: 'Wanyama', sex: 'male', dob: '2018-09-09', phone: mum.phone, nid: guardianId, conditions: [{ code: 'J06.9', text: 'Upper respiratory infection' }], outpatient: { daysAgo: 0, title: 'Child welfare clinic' }, guardians: [{ name: 'Rehema Nekesa Wanyama', relation: 'mother', guardianMrn: mum.mrn, phone: mum.phone, primary: true }], photo: true };
+const mum: P = { mrn: nextMrn(), given: 'Rehema', middle: 'Nekesa', family: 'Wanyama', sex: 'female', dob: '1991-05-05', phone: nextPhone(), nid: guardianId, conditions: [{ code: 'Z34.9', text: 'Antenatal care, normal pregnancy' }], outpatient: { daysAgo: 0, title: 'MCH clinic' } };
+const kid: P = { mrn: nextMrn(), given: 'Baraka', family: 'Wanyama', sex: 'male', dob: '2018-09-09', phone: mum.phone, nid: guardianId, conditions: [{ code: 'J06.9', text: 'Upper respiratory infection' }], outpatient: { daysAgo: 0, title: 'Child welfare clinic' }, guardians: [{ name: 'Rehema Nekesa Wanyama', relation: 'mother', guardianMrn: mum.mrn, phone: mum.phone, primary: true }] };
 GEN.push({ p: mum }, { p: kid });
 extraConsistency.push({ mrn: kid.mrn, rule: 'POLICY_VIOLATION' });
 
 // Two unidentified emergency aliases.
 GEN.push(
-  { p: { mrn: 'DEMO-TMP-0007', given: 'Unknown female', family: 'ED-07', sex: 'female', temporary: true, ward: { code: 'SUR', bed: 'S14', daysAgo: 0, attending: DR.sur, dx: 'Found collapsed, unconscious' }, conditions: [{ code: 'R40.2', text: 'Unconscious, cause unknown' }], flags: ['unconscious_or_emergency', 'no_id'], photo: true } },
-  { p: { mrn: 'DEMO-TMP-0009', given: 'Unknown male', family: 'ED-09', sex: 'male', temporary: true, ward: { code: 'SUR', bed: 'S15', daysAgo: 0, attending: DR.sur2, dx: 'Road traffic collision, confused' }, conditions: [{ code: 'S06.0', text: 'Concussion with reduced consciousness' }], orders: [ord('CT_HEAD', 'imaging', 'CT head', 1, { indication: 'Head injury' })], flags: ['unconscious_or_emergency', 'no_id'], photo: true } },
+  { p: { mrn: 'DEMO-TMP-0007', given: 'Unknown female', family: 'ED-07', sex: 'female', temporary: true, ward: { code: 'SUR', bed: 'S14', daysAgo: 0, attending: DR.sur, dx: 'Found collapsed, unconscious' }, conditions: [{ code: 'R40.2', text: 'Unconscious, cause unknown' }], flags: ['unconscious_or_emergency', 'no_id'] } },
+  { p: { mrn: 'DEMO-TMP-0009', given: 'Unknown male', family: 'ED-09', sex: 'male', temporary: true, ward: { code: 'SUR', bed: 'S15', daysAgo: 0, attending: DR.sur2, dx: 'Road traffic collision, confused' }, conditions: [{ code: 'S06.0', text: 'Concussion with reduced consciousness' }], orders: [ord('CT_HEAD', 'imaging', 'CT head', 1, { indication: 'Head injury' })], flags: ['unconscious_or_emergency', 'no_id'] } },
 );
 
 // Today's visits: about 60 generated outpatients waiting today.
@@ -1274,16 +1209,10 @@ const extras = {
       isPrimary: g.primary ?? false,
     })),
   ),
-  photos: PATIENTS.filter((p) => p.photo).map((p) => ({ mrn: p.mrn, file: `avatars/${p.mrn}.png`, mime: 'image/png' as const })),
+  photos: PATIENTS.filter((p) => PHOTO_MAP[p.mrn]).map((p) => ({ mrn: p.mrn, file: `photos/${PHOTO_MAP[p.mrn]}`, mime: 'image/jpeg' as const })),
   wristbands: PATIENTS.filter((p) => p.ward).map((p) => ({ mrn: p.mrn, revokedReprints: p.wristbandReprints ?? 0 })),
   confirmLinks,
 };
-
-mkdirSync(join(OUT, 'avatars'), { recursive: true });
-PATIENTS.filter((p) => p.photo).forEach((p, i) => {
-  const ageYears = p.dob ? 2026 - Number(p.dob.slice(0, 4)) : 40;
-  writeFileSync(join(OUT, 'avatars', `${p.mrn}.png`), renderAvatar(i, { sex: p.sex, ageYears }));
-});
 
 writeFileSync(join(OUT, 'records.json'), JSON.stringify(records, null, 1) + '\n');
 writeFileSync(join(OUT, 'extras.json'), JSON.stringify(extras, null, 1) + '\n');

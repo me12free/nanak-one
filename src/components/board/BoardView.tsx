@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BoardBed } from "@/lib/contracts";
+import { MovedBadge } from "@/components/flow/MovedBadge";
 import { NameAlertBadge } from "@/components/patient/NameAlertBadge";
 import { differingKeys, type StripData } from "@/components/patient/DistinguishingStrip";
 import { PatientPhoto } from "@/components/patient/PatientPhoto";
@@ -260,7 +261,7 @@ function BedCard({ bed, group, pulse }: { bed: BoardBed; group?: GroupInfo; puls
   return (
     <Link
       href={patientHref(bed)}
-      aria-label={`Bed ${bed.bedLabel}, ${p.displayName}${alert ? `, ${alert.reason === "same_name" ? "name alert" : "similar name"}${group ? ` ${group.position} of ${group.total}` : ""}` : ""}, ${ageLabel(p.ageYears, p.ageBand)} ${sexLong(p.sex)}, MRN ending ${p.mrnTail}${p.primaryDiagnosis ? `, ${p.primaryDiagnosis}` : ""}${bed.dueOrderCount ? `, ${bed.dueOrderCount} orders due` : ""}${flags ? `, ${flags} flags` : ""}`}
+      aria-label={`Bed ${bed.bedLabel}, ${p.displayName}${alert ? `, ${alert.reason === "same_name" ? "name alert" : "similar name"}${group ? ` ${group.position} of ${group.total}` : ""}` : ""}, ${ageLabel(p.ageYears, p.ageBand)} ${sexLong(p.sex)}, MRN ending ${p.mrnTail}${p.primaryDiagnosis ? `, ${p.primaryDiagnosis}` : ""}${bed.dueOrderCount ? `, ${bed.dueOrderCount} orders due` : ""}${flags ? `, ${flags} flags` : ""}${bed.recentMove ? `, recently moved from bed ${bed.recentMove.fromBed} (${bed.recentMove.fromWard}), check two identifiers` : ""}`}
       className={`group relative flex h-full flex-col overflow-hidden rounded-lg border bg-surface shadow-e1 transition-[border-color,box-shadow] duration-150 ease-out hover:shadow-e2 ${alert ? `alert-edge border-alert-edge/70 hover:border-alert-edge ${pulse ? "alert-pulse" : ""}` : "border-line hover:border-line-strong/60"}`}
     >
       {alert && (
@@ -271,6 +272,11 @@ function BedCard({ bed, group, pulse }: { bed: BoardBed; group?: GroupInfo; puls
               Pair: bed {group.partners.join(", ")}
             </span>
           )}
+        </span>
+      )}
+      {bed.recentMove && (
+        <span className="border-b border-warn-edge/30 bg-warn-bg px-3 py-1">
+          <MovedBadge move={bed.recentMove} size="sm" />
         </span>
       )}
       <span className={`flex min-h-[72px] flex-1 gap-3 py-2.5 pr-3 ${alert ? "pl-4" : "pl-3"}`} aria-hidden="true">

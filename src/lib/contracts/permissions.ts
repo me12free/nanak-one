@@ -20,6 +20,7 @@ export const MATRIX: Readonly<Record<Role, readonly Action[]>> = {
     'ai.explain',
     'flag.view',
     'queue.call',
+    'admission.transfer',
   ],
   doctor: [
     'ward.view',
@@ -46,6 +47,8 @@ export const MATRIX: Readonly<Record<Role, readonly Action[]>> = {
     'flag.resolve',
     'case_review.run',
     'impact.view',
+    'admission.transfer',
+    'admission.discharge',
   ],
   records_clerk: [
     'ward.view',
@@ -67,6 +70,7 @@ export const MATRIX: Readonly<Record<Role, readonly Action[]>> = {
     'queue.call',
     'case_review.run',
     'impact.view',
+    'admission.transfer',
   ],
   lab: [
     'patient.search',

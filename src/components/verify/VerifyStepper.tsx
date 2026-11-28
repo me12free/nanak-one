@@ -9,6 +9,8 @@ import { PatientConfirmButton, type ConfirmSubject } from "./PatientConfirm";
 import { Banner } from "@/components/ui/Banner";
 import { IconCheck, IconCross, IconDash, IconShield, IconStop, IconCamera, IconUser } from "@/components/icons";
 import { fmtTime } from "@/components/format";
+import { FaceCheck } from "./FaceCheck";
+import { ReviewAsk } from "./ReviewAsk";
 
 type Collected = VerificationStep & { skipped?: boolean; at?: number };
 
@@ -36,9 +38,9 @@ const PROMPT: Record<IdMethod, string> = {
   phone_stated: "Ask the patient or guardian to say their phone number. Type what you hear.",
   mother_mrn: "Read the MRN from the mother's own wristband, or scan it.",
   guardian_confirms: "Ask the guardian to say the child's full name, the child's date of birth and their own name.",
-  photo_compare: "Compare the photo with the patient in front of you. This is your own visual check: the system does not recognise faces.",
+  photo_compare: "Compare the photo with the patient in front of you. This is your own visual check; the separate Face check step compares a camera picture with this photo on the hospital's server.",
   second_staff_attest: "Ask a colleague to check the patient. They sign in below with their own staff ID and password.",
-  biometric: "Fingerprint check. Not available on this system.",
+  biometric: "Start the camera and capture the patient's face. The system compares it with the photo on file.",
 };
 
 export function VerifyStepper({
@@ -52,6 +54,7 @@ export function VerifyStepper({
   hasPhoto,
   continueLabel,
   confirmSubject,
+  aiReview = false,
 }: {
   patientId: string;
   plan: IdPlan;
@@ -63,6 +66,7 @@ export function VerifyStepper({
   hasPhoto: boolean;
   continueLabel: string;
   confirmSubject?: ConfirmSubject;
+  aiReview?: boolean;
 }) {
   const [patientSaid, setPatientSaid] = useState<"yes" | "no" | null>(null);
   const [index, setIndex] = useState(0);
@@ -116,7 +120,8 @@ export function VerifyStepper({
     const nowAnswered = all.filter((s) => !s.skipped).length;
     const nextIndex = index + 1;
     setIndex(nextIndex);
-    if (!step.skipped && nowAnswered >= plan.requiredPasses) void submit(all);
+    // A face check never counts alone, so it cannot complete the check by itself.
+    if (!step.skipped && nowAnswered >= plan.requiredPasses && all.some((s) => !s.skipped && s.method !== "biometric")) void submit(all);
   }
 
   const doneUrl = (out: VerificationOutput) => {
@@ -168,6 +173,7 @@ export function VerifyStepper({
               stepNo={answered + 1}
               patientId={patientId}
               hasPhoto={hasPhoto}
+              cardPhoto={plan.ageBand === "adult" || plan.ageBand === "elderly"}
               canSkip={remainingMethods > 1 || answered > 0}
               onRecord={record}
             />
@@ -226,6 +232,11 @@ export function VerifyStepper({
                   </span>
                 )}
               </div>
+              {aiReview && (
+                <div className="border-t border-line px-5 pb-5 pt-4">
+                  <ReviewAsk patientId={patientId} verificationId={phase.out.verificationEventId} />
+                </div>
+              )}
             </div>
           )}
 
@@ -363,6 +374,7 @@ function StepCard({
   stepNo,
   patientId,
   hasPhoto,
+  cardPhoto,
   canSkip,
   onRecord,
 }: {
@@ -371,6 +383,7 @@ function StepCard({
   stepNo: number;
   patientId: string;
   hasPhoto: boolean;
+  cardPhoto: boolean;
   canSkip: boolean;
   onRecord: (s: Collected) => void;
 }) {
@@ -384,6 +397,7 @@ function StepCard({
   const [password, setPassword] = useState("");
   const [attest, setAttest] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
   const errId = `${formId}-err`;
 
   const dobValid = yearOnly ? /^\d{4}$/.test(dob) : /^\d{4}-\d{2}-\d{2}$/.test(dob);
@@ -529,6 +543,22 @@ function StepCard({
           </div>
         )}
 
+        {method === "id_document" &&
+          (cardPhoto ? (
+            <div className="rounded-lg border border-line p-3">
+              {cardOpen ? (
+                <FaceCheck patientId={patientId} mode="card" onResult={() => setCardOpen(false)} />
+              ) : (
+                <button type="button" className="btn btn-secondary" onClick={() => setCardOpen(true)}>
+                  <IconCamera size={18} />
+                  Check the photo on the ID card (optional)
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-muted">A birth certificate has no photo, so there is no ID card photo check for a child.</p>
+          ))}
+
         {method === "photo_compare" && (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             {hasPhoto ? (
@@ -576,9 +606,14 @@ function StepCard({
         )}
 
         {method === "biometric" && (
-          <Banner tone="info" title="Not available on this system">
-            No certified fingerprint reader is connected, so this check cannot be done. Continue to the next check.
-          </Banner>
+          <FaceCheck
+            patientId={patientId}
+            mode="live"
+            onResult={(out) => {
+              if (!out || out.advisory || (out.outcome !== "match" && out.outcome !== "no_match")) onRecord({ method, skipped: true });
+              else onRecord({ method });
+            }}
+          />
         )}
       </div>
 
@@ -608,11 +643,7 @@ function StepCard({
               Same person
             </button>
           </>
-        ) : method === "biometric" ? (
-          <button type="button" className="btn btn-primary sm:ml-auto" onClick={() => onRecord({ method, skipped: true })}>
-            Continue
-          </button>
-        ) : (
+        ) : method === "biometric" ? null : (
           <button type="submit" className="btn btn-primary sm:ml-auto" aria-describedby={error ? errId : undefined}>
             Record answer
           </button>

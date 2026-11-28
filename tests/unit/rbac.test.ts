@@ -32,6 +32,8 @@ const Y: Record<Action, Role[]> = {
   'queue.call': ['nurse', 'records_clerk', 'lab'],
   'case_review.run': ['doctor', 'records_clerk'],
   'impact.view': ['doctor', 'records_clerk', 'admin', 'auditor'],
+  'admission.transfer': ['nurse', 'doctor', 'records_clerk'],
+  'admission.discharge': ['doctor'],
 };
 
 describe('RBAC matrix (architecture section 5)', () => {

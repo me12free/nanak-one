@@ -1,0 +1,584 @@
+{
+  "benchmark": "FairFace validation sample: detection and capture-quality gate by age group and race label",
+  "dataset": {
+    "source": "HuggingFaceM4/FairFace (Hugging Face mirror of FairFace)",
+    "revision": "54d573cdb8b5af490ba8da9da2799628f6e5c496",
+    "config": "padding 1.25",
+    "licence": "CC BY 4.0"
+  },
+  "model": "yunet-2023mar+sface-2021dec",
+  "calibrationVersion": "fc1-2026-11-28",
+  "pipeline": "analyse(mode 'live'): YuNet detection, rejects a second large face, quality gate (size, detector score, sharpness, yaw)",
+  "qualityGate": {
+    "minFacePx": 80,
+    "minCardFacePx": 36,
+    "minDetScore": 0.85,
+    "minSharpness": 100,
+    "maxYawRatio": 0.35
+  },
+  "runtimeSeconds": 22,
+  "checksumFailures": 0,
+  "overall": {
+    "images": 581,
+    "detectionRate": 0.9948,
+    "qualityPassRate": 0.5336,
+    "failureReasons": {
+      "blurry": 95,
+      "several_faces": 94,
+      "turned": 78,
+      "no_face": 3,
+      "low_score": 1
+    }
+  },
+  "byAgeGroup": {
+    "0-2": {
+      "images": 94,
+      "detectionRate": 1,
+      "qualityPassRate": 0.6702,
+      "failureReasons": {
+        "blurry": 11,
+        "turned": 8,
+        "several_faces": 12
+      }
+    },
+    "3-9": {
+      "images": 98,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5408,
+      "failureReasons": {
+        "blurry": 19,
+        "several_faces": 18,
+        "turned": 8
+      }
+    },
+    "10-19": {
+      "images": 98,
+      "detectionRate": 0.9898,
+      "qualityPassRate": 0.4388,
+      "failureReasons": {
+        "blurry": 14,
+        "several_faces": 23,
+        "turned": 17,
+        "no_face": 1
+      }
+    },
+    "20-39": {
+      "images": 98,
+      "detectionRate": 0.9898,
+      "qualityPassRate": 0.4592,
+      "failureReasons": {
+        "blurry": 20,
+        "turned": 16,
+        "no_face": 1,
+        "several_faces": 16
+      }
+    },
+    "40-59": {
+      "images": 98,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5204,
+      "failureReasons": {
+        "several_faces": 14,
+        "blurry": 19,
+        "turned": 14
+      }
+    },
+    "60+": {
+      "images": 95,
+      "detectionRate": 0.9895,
+      "qualityPassRate": 0.5789,
+      "failureReasons": {
+        "turned": 15,
+        "blurry": 12,
+        "several_faces": 11,
+        "no_face": 1,
+        "low_score": 1
+      }
+    }
+  },
+  "byRace": {
+    "East Asian": {
+      "images": 84,
+      "detectionRate": 0.9762,
+      "qualityPassRate": 0.5476,
+      "failureReasons": {
+        "blurry": 13,
+        "several_faces": 12,
+        "no_face": 2,
+        "turned": 11
+      }
+    },
+    "Indian": {
+      "images": 84,
+      "detectionRate": 1,
+      "qualityPassRate": 0.4881,
+      "failureReasons": {
+        "blurry": 17,
+        "turned": 10,
+        "several_faces": 16
+      }
+    },
+    "Black": {
+      "images": 84,
+      "detectionRate": 1,
+      "qualityPassRate": 0.4405,
+      "failureReasons": {
+        "turned": 12,
+        "blurry": 15,
+        "several_faces": 20
+      }
+    },
+    "White": {
+      "images": 84,
+      "detectionRate": 0.9881,
+      "qualityPassRate": 0.5952,
+      "failureReasons": {
+        "turned": 16,
+        "blurry": 7,
+        "several_faces": 10,
+        "no_face": 1
+      }
+    },
+    "Middle Eastern": {
+      "images": 80,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5625,
+      "failureReasons": {
+        "turned": 13,
+        "blurry": 14,
+        "several_faces": 8
+      }
+    },
+    "Latino_Hispanic": {
+      "images": 81,
+      "detectionRate": 1,
+      "qualityPassRate": 0.4938,
+      "failureReasons": {
+        "blurry": 14,
+        "several_faces": 17,
+        "turned": 9,
+        "low_score": 1
+      }
+    },
+    "Southeast Asian": {
+      "images": 84,
+      "detectionRate": 1,
+      "qualityPassRate": 0.6071,
+      "failureReasons": {
+        "blurry": 15,
+        "turned": 7,
+        "several_faces": 11
+      }
+    }
+  },
+  "byAgeGroupAndRace": {
+    "0-2 | Black": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5714,
+      "failureReasons": {
+        "blurry": 3,
+        "turned": 1,
+        "several_faces": 2
+      }
+    },
+    "0-2 | East Asian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.6429,
+      "failureReasons": {
+        "blurry": 3,
+        "several_faces": 2
+      }
+    },
+    "0-2 | Indian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.6429,
+      "failureReasons": {
+        "several_faces": 4,
+        "turned": 1
+      }
+    },
+    "0-2 | Latino_Hispanic": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5,
+      "failureReasons": {
+        "turned": 3,
+        "several_faces": 2,
+        "blurry": 2
+      }
+    },
+    "0-2 | Middle Eastern": {
+      "images": 10,
+      "detectionRate": 1,
+      "qualityPassRate": 0.9,
+      "failureReasons": {
+        "several_faces": 1
+      }
+    },
+    "0-2 | Southeast Asian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.7143,
+      "failureReasons": {
+        "turned": 2,
+        "several_faces": 1,
+        "blurry": 1
+      }
+    },
+    "0-2 | White": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.7857,
+      "failureReasons": {
+        "blurry": 2,
+        "turned": 1
+      }
+    },
+    "10-19 | Black": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.2857,
+      "failureReasons": {
+        "several_faces": 4,
+        "blurry": 2,
+        "turned": 4
+      }
+    },
+    "10-19 | East Asian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.7143,
+      "failureReasons": {
+        "blurry": 2,
+        "turned": 1,
+        "several_faces": 1
+      }
+    },
+    "10-19 | Indian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5,
+      "failureReasons": {
+        "several_faces": 3,
+        "turned": 2,
+        "blurry": 2
+      }
+    },
+    "10-19 | Latino_Hispanic": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5,
+      "failureReasons": {
+        "blurry": 1,
+        "turned": 3,
+        "several_faces": 3
+      }
+    },
+    "10-19 | Middle Eastern": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.2857,
+      "failureReasons": {
+        "several_faces": 6,
+        "blurry": 3,
+        "turned": 1
+      }
+    },
+    "10-19 | Southeast Asian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.4286,
+      "failureReasons": {
+        "turned": 1,
+        "several_faces": 4,
+        "blurry": 3
+      }
+    },
+    "10-19 | White": {
+      "images": 14,
+      "detectionRate": 0.9286,
+      "qualityPassRate": 0.3571,
+      "failureReasons": {
+        "turned": 5,
+        "no_face": 1,
+        "blurry": 1,
+        "several_faces": 2
+      }
+    },
+    "20-39 | Black": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.3571,
+      "failureReasons": {
+        "blurry": 5,
+        "turned": 2,
+        "several_faces": 2
+      }
+    },
+    "20-39 | East Asian": {
+      "images": 14,
+      "detectionRate": 0.9286,
+      "qualityPassRate": 0.4286,
+      "failureReasons": {
+        "no_face": 1,
+        "several_faces": 2,
+        "turned": 4,
+        "blurry": 1
+      }
+    },
+    "20-39 | Indian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5,
+      "failureReasons": {
+        "blurry": 3,
+        "several_faces": 3,
+        "turned": 1
+      }
+    },
+    "20-39 | Latino_Hispanic": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5,
+      "failureReasons": {
+        "blurry": 4,
+        "several_faces": 1,
+        "turned": 2
+      }
+    },
+    "20-39 | Middle Eastern": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5714,
+      "failureReasons": {
+        "turned": 4,
+        "blurry": 2
+      }
+    },
+    "20-39 | Southeast Asian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.2857,
+      "failureReasons": {
+        "blurry": 5,
+        "turned": 1,
+        "several_faces": 4
+      }
+    },
+    "20-39 | White": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5714,
+      "failureReasons": {
+        "turned": 2,
+        "several_faces": 4
+      }
+    },
+    "3-9 | Black": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5,
+      "failureReasons": {
+        "blurry": 2,
+        "turned": 1,
+        "several_faces": 4
+      }
+    },
+    "3-9 | East Asian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.6429,
+      "failureReasons": {
+        "blurry": 2,
+        "several_faces": 2,
+        "turned": 1
+      }
+    },
+    "3-9 | Indian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.2857,
+      "failureReasons": {
+        "turned": 1,
+        "blurry": 6,
+        "several_faces": 3
+      }
+    },
+    "3-9 | Latino_Hispanic": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.3571,
+      "failureReasons": {
+        "blurry": 4,
+        "several_faces": 4,
+        "turned": 1
+      }
+    },
+    "3-9 | Middle Eastern": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.7857,
+      "failureReasons": {
+        "blurry": 2,
+        "several_faces": 1
+      }
+    },
+    "3-9 | Southeast Asian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.7857,
+      "failureReasons": {
+        "several_faces": 2,
+        "turned": 1
+      }
+    },
+    "3-9 | White": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.4286,
+      "failureReasons": {
+        "turned": 3,
+        "several_faces": 2,
+        "blurry": 3
+      }
+    },
+    "40-59 | Black": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5714,
+      "failureReasons": {
+        "blurry": 1,
+        "several_faces": 4,
+        "turned": 1
+      }
+    },
+    "40-59 | East Asian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.3571,
+      "failureReasons": {
+        "several_faces": 3,
+        "blurry": 3,
+        "turned": 3
+      }
+    },
+    "40-59 | Indian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.3571,
+      "failureReasons": {
+        "blurry": 4,
+        "turned": 3,
+        "several_faces": 2
+      }
+    },
+    "40-59 | Latino_Hispanic": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5714,
+      "failureReasons": {
+        "several_faces": 4,
+        "blurry": 2
+      }
+    },
+    "40-59 | Middle Eastern": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.4286,
+      "failureReasons": {
+        "turned": 4,
+        "blurry": 4
+      }
+    },
+    "40-59 | Southeast Asian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5714,
+      "failureReasons": {
+        "blurry": 5,
+        "turned": 1
+      }
+    },
+    "40-59 | White": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.7857,
+      "failureReasons": {
+        "several_faces": 1,
+        "turned": 2
+      }
+    },
+    "60+ | Black": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.3571,
+      "failureReasons": {
+        "turned": 3,
+        "blurry": 2,
+        "several_faces": 4
+      }
+    },
+    "60+ | East Asian": {
+      "images": 14,
+      "detectionRate": 0.9286,
+      "qualityPassRate": 0.5,
+      "failureReasons": {
+        "several_faces": 2,
+        "no_face": 1,
+        "turned": 2,
+        "blurry": 2
+      }
+    },
+    "60+ | Indian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.6429,
+      "failureReasons": {
+        "several_faces": 1,
+        "turned": 2,
+        "blurry": 2
+      }
+    },
+    "60+ | Latino_Hispanic": {
+      "images": 11,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5455,
+      "failureReasons": {
+        "blurry": 1,
+        "several_faces": 3,
+        "low_score": 1
+      }
+    },
+    "60+ | Middle Eastern": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.5,
+      "failureReasons": {
+        "blurry": 3,
+        "turned": 4
+      }
+    },
+    "60+ | Southeast Asian": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.8571,
+      "failureReasons": {
+        "turned": 1,
+        "blurry": 1
+      }
+    },
+    "60+ | White": {
+      "images": 14,
+      "detectionRate": 1,
+      "qualityPassRate": 0.6429,
+      "failureReasons": {
+        "turned": 3,
+        "several_faces": 1,
+        "blurry": 1
+      }
+    }
+  }
+}

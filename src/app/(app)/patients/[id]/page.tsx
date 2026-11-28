@@ -14,6 +14,8 @@ import type { RecordMeta } from "@/components/summary/CitationChip";
 import { Banner } from "@/components/ui/Banner";
 import { ForbiddenPanel } from "@/components/ui/States";
 import { fmtDateTime } from "@/components/format";
+import { PatientFlowPanel } from "@/components/flow/PatientFlowPanel";
+import { getPatientFlow } from "@/lib/services/patientFlow";
 import { aiOn, load, requirePermission } from "../../_server/page";
 import { gateOn428, loadPatientOrGate, tabsFor } from "../../_server/patient";
 import { one, parseEntry, uuidOrUndefined, type SP } from "../../_server/params";
@@ -48,6 +50,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
     load(() => getPatientRecords(session, id)),
     recordId ? load(() => getSourceRecord(session, recordId)) : Promise.resolve(null),
   ]);
+  const flow = can(session.role, "ward.view") ? await load(() => getPatientFlow(session, id)) : null;
   if (!summary.ok) {
     gateOn428(summary.code, id, base, entry);
     return <ForbiddenPanel />;
@@ -65,6 +68,17 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
         <PatientIdentityHeader patient={patient} allergies={s.allergies.map((a) => a.text)} />
       </div>
       <PatientTabs patientId={id} active="summary" show={tabs} recordCount={records.ok ? records.data.confirmed.length : undefined} />
+      {flow?.ok && (
+        <PatientFlowPanel
+          patientId={id}
+          admission={flow.data.admission}
+          move={flow.data.move}
+          canTransfer={can(session.role, "admission.transfer")}
+          canDischarge={can(session.role, "admission.discharge")}
+          aiEnabled={aiOn()}
+          servicePoints={flow.data.servicePoints}
+        />
+      )}
 
       <div className={panelOpen ? "lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-5" : ""}>
         <div className="min-w-0">

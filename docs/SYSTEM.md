@@ -206,6 +206,32 @@ The identifier policy (`src/lib/identity/policy.json`, version `idp1`) is data, 
 
 ## 5. Main workflows
 
+### The outpatient (OPD) flow and where identity is checked
+
+```mermaid
+flowchart LR
+  A[Arrival and registration<br/>OPD number, file retrieval] --> T[Triage<br/>BP, temperature, vitals]
+  T --> W[Waiting area]
+  W --> C[Consultation<br/>diagnosis]
+  C --> L[Laboratory<br/>request form, tests]
+  C --> P[Pharmacy<br/>prescription form]
+  L --> C
+  A -. search before create, identity plan, face and ID check, patient confirms .-> A
+  W -. similar-name warning, call by ticket, arrival check .-> C
+  C -. name alert, two identifiers before chart .-> C
+  L -. guard before sample, results held until confirmed .-> L
+  P -. wrong-patient guard before dispensing .-> P
+```
+
+| OPD step | Typical mix-up | Check in Nanak One |
+|---|---|---|
+| Arrival and registration | Wrong file retrieved for a same-name patient, or a duplicate file opened | Search before creating, "Expected today" for booked follow-ups, the identity plan for the patient's group, face and ID checks, the patient confirms it is them |
+| Triage | Vitals entered on the wrong file; the wrong patient answers the call | Similar-name warning in the queue, call by ticket and room, arrival identity check, consistency checks on vitals |
+| Consultation | The other patient's file is opened | Name alert on the chart, two identifiers before the chart opens, cited summary and profile |
+| Laboratory | Sample labelled or result filed for the wrong patient | Guard before sample collection, results held as suggestions until confirmed, timeline and fit checks |
+| Pharmacy | Medicine given to the wrong patient | Wrong-patient guard before dispensing (allergy, age, sex, better fit to a same-name patient); hold for high-severity flags |
+
+
 ### 5a. OPD queue call with similar names
 
 ```mermaid

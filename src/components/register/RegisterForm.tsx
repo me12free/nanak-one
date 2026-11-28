@@ -51,7 +51,7 @@ export function RegisterForm({ checkPath }: { checkPath: string }) {
     familyName: form.familyName.trim(),
     middleNames: opt(form.middleNames),
     otherNames: form.otherNames.trim() ? form.otherNames.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 5) : undefined,
-    sex: (form.sex || "unknown") as "female" | "male" | "unknown",
+    sex: form.sex as "female" | "male",
     dob: form.dob || undefined,
     phone: opt(form.phone),
     nationalId: opt(form.nationalId),
@@ -65,6 +65,10 @@ export function RegisterForm({ checkPath }: { checkPath: string }) {
     e.preventDefault();
     if (form.givenName.trim().length < 1 || form.familyName.trim().length < 1) {
       setError("Enter at least the given name and family name.");
+      return;
+    }
+    if (form.sex !== "female" && form.sex !== "male") {
+      setError("Select the patient's sex.");
       return;
     }
     setError(null);
@@ -108,7 +112,6 @@ export function RegisterForm({ checkPath }: { checkPath: string }) {
             {[
               ["female", "Female"],
               ["male", "Male"],
-              ["unknown", "Not known"],
             ].map(([v, l]) => (
               <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2">
                 <input type="radio" name="sex" value={v} checked={form.sex === v} onChange={set("sex")} className="size-5 accent-[var(--primary)]" />

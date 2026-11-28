@@ -321,10 +321,11 @@ export async function listFlags(s: Session, q: FlagsQuery): Promise<FlagsOutput>
   const cur = decodeCursor(q.cursor);
   if (cur) {
     params.push(cur.at, cur.id);
-    where.push(`(f.created_at, f.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
+    // Cursors carry milliseconds while Postgres keeps microseconds: compare and order on the same truncated value or rows are skipped.
+    where.push(`(date_trunc('milliseconds', f.created_at), f.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
   }
   const rows = await sql.unsafe<FlagRow[]>(
-    `${SELECT_FLAG} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY f.created_at DESC, f.id DESC LIMIT ${PAGE + 1}`,
+    `${SELECT_FLAG} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY date_trunc('milliseconds', f.created_at) DESC, f.id DESC LIMIT ${PAGE + 1}`,
     params,
   );
   const page = rows.slice(0, PAGE);

@@ -183,10 +183,11 @@ export async function listLinkQueue(s: Session, q: LinkQueueQuery): Promise<Link
   }
   if (cur) {
     params.push(cur.at, cur.id);
-    where.push(`(l.suggested_at, l.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
+    // Cursors carry milliseconds while Postgres keeps microseconds: compare and order on the same truncated value or rows are skipped.
+    where.push(`(date_trunc('milliseconds', l.suggested_at), l.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
   }
   const rows = await db().unsafe<LinkRow[]>(
-    `${SELECT_LINK} WHERE ${where.join(' AND ')} ORDER BY l.suggested_at DESC, l.id DESC LIMIT ${PAGE + 1}`,
+    `${SELECT_LINK} WHERE ${where.join(' AND ')} ORDER BY date_trunc('milliseconds', l.suggested_at) DESC, l.id DESC LIMIT ${PAGE + 1}`,
     params as never[],
   );
   const page = rows.slice(0, PAGE);

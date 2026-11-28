@@ -33,8 +33,8 @@ test("misspelt lab record waits for a human, is confirmed, then undone back to t
   expect(item!.status).toBe("candidate");
 
   await page.goto(`/links/${item!.id}`);
-  await expect(page.getByText("OTIYENO Brian").first()).toBeVisible();
-  await expect(page.getByText("OTIENO, Brian").first()).toBeVisible();
+  await expect(page.getByText("OTIYENO Brian").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("OTIENO, Brian").filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Confirm link" }).click();
   const toast = page.getByText(/Record linked to OTIENO, Brian/);
   await expect(toast).toBeVisible();

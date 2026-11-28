@@ -166,10 +166,11 @@ export async function listDuplicates(s: Session, q: DuplicatesQuery): Promise<Du
   }
   if (cur) {
     params.push(cur.at, cur.id);
-    where.push(`(d.suggested_at, d.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
+    // Cursors carry milliseconds while Postgres keeps microseconds: compare and order on the same truncated value or rows are skipped.
+    where.push(`(date_trunc('milliseconds', d.suggested_at), d.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
   }
   const rows = await sql.unsafe<DupRow[]>(
-    `${SELECT_DUP} WHERE ${where.join(' AND ')} ORDER BY d.suggested_at DESC, d.id DESC LIMIT ${PAGE + 1}`,
+    `${SELECT_DUP} WHERE ${where.join(' AND ')} ORDER BY date_trunc('milliseconds', d.suggested_at) DESC, d.id DESC LIMIT ${PAGE + 1}`,
     params,
   );
   const page = rows.slice(0, PAGE);

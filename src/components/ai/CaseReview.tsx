@@ -46,6 +46,16 @@ export function CaseReview({
     else setNote(FALLBACK_TEXT[res.data.reason ?? "error"] ?? FALLBACK_TEXT.error);
   }
 
+  if (!review) {
+    return (
+      <section aria-label="Optional review" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <AiButton busy={busy} onClick={run}>Get a second opinion</AiButton>
+        <span className="text-xs text-muted">Optional, advisory only. Names and numbers are removed.</span>
+        <div role="status" aria-live="polite" className="w-full text-sm text-muted empty:hidden">{note}</div>
+      </section>
+    );
+  }
+
   return (
     <section aria-label="Optional review" className="rounded-xl border border-draft-text/30 bg-draft-bg p-4">
       <AiLabel>Optional, AI. Advisory only. Staff decide.</AiLabel>

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Response } from "@playwright/test";
 import { login, passIdentityCheck } from "./helpers";
 import { MARY, MOHAMMED_AHMED, OPD, QUEUE_PAIR, findLinkItem, findOrder, findPatient, settled, shot } from "./journey/support";
 
@@ -64,37 +64,40 @@ test("scene 2: the queue warns about similar names and the desk check passes for
   }
   await expect(waiting.getByRole("status").filter({ hasText: /waiting patients have similar names/ })).toBeVisible();
 
-  const called = page.getByRole("status").filter({ hasText: "Now calling" });
-  let who: (typeof QUEUE_PAIR)[number] | undefined;
-  for (let i = 0; i < 12 && !who; i++) {
-    await expect(page.getByRole("button", { name: "Call next" })).toBeEnabled({ timeout: 30_000 });
-    await page.getByRole("button", { name: "Call next" }).click();
-    await expect(called).toBeVisible({ timeout: 30_000 });
-    const text = (await called.textContent()) ?? "";
-    who = QUEUE_PAIR.find((p) => text.includes(p.displayName));
-    if (!who) {
-      await called.getByRole("button", { name: "Served" }).click();
-      await expect(called).toBeHidden({ timeout: 30_000 });
-    }
+  for (const p of QUEUE_PAIR) await expect(waiting.getByRole("listitem").filter({ hasText: p.displayName }).getByText(/Similar name/i)).toBeVisible();
+
+  // Calling next only reaches the pair when one of them heads the shared queue; serving strangers to get there would wreck other testers' data.
+  const head = (await waiting.getByRole("listitem").first().textContent()) ?? "";
+  const who = QUEUE_PAIR.find((p) => head.includes(p.displayName));
+  expect.soft(who, "one of the similar-name pair heads the queue (needs a fresh queue from the QA fixer)").toBeTruthy();
+  if (!who) {
+    await waiting.getByRole("listitem").filter({ hasText: QUEUE_PAIR[0].displayName }).scrollIntoViewIfNeeded();
+    await shot(page, SHOTS, "02-queue");
+    return;
   }
-  expect(who, "one of the similar-name pair was called").toBeTruthy();
+  const called = page.getByRole("status").filter({ hasText: "Now calling" });
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.getByRole("button", { name: "Call next" }).click();
+  await expect(called).toBeVisible({ timeout: 30_000 });
   await expect(called.getByText(/\d+ patients with similar names are waiting\./)).toBeVisible();
   await expect(called.getByText(/Call by full name and year of birth/)).toBeVisible();
   await expect(called.getByText(/When the patient reaches the desk, confirm/)).toBeVisible();
-  await expect(called).toContainText(`born ${who!.dob.slice(0, 4)}`);
+  await expect(called).toContainText(`born ${who.dob.slice(0, 4)}`);
   await shot(page, SHOTS, "02-queue");
 
   await called.getByRole("link", { name: "Patient is here: check identity" }).click();
   await expect(page).toHaveURL(/\/verify\?/);
   await settled(page);
-  await passIdentityCheck(page, who!);
+  await passIdentityCheck(page, who);
 });
 
 test("scene 3: a misspelt lab result waits as a suggestion with reasons, not a link", async ({ page }) => {
-  await login(page, "lab");
+  await login(page, "lab", "/scan");
+  await page.waitForLoadState("networkidle").catch(() => undefined);
   const labQueue = await page.request.get("/api/link-queue");
   expect(labQueue.status(), "the lab cannot link records itself").toBe(403);
 
+  await page.context().clearCookies();
   await login(page, "clerk", "/links");
   const item = await findLinkItem(page);
   linkItemId = item.id;
@@ -116,9 +119,16 @@ test("scene 4: the clerk confirms the link, then one click undoes it", async ({ 
   await login(page, "clerk", "/links");
   linkItemId ??= (await findLinkItem(page)).id;
   await page.goto(`/links/${linkItemId}`);
-  const decided = page.waitForResponse((r) => /\/api\/links\/[^/]+\/confirm/.test(r.url()) && r.request().method() === "POST");
-  await page.getByRole("button", { name: "Confirm link" }).click();
-  const res = await decided;
+  await page.waitForLoadState("networkidle").catch(() => undefined);
+  let res: Response | null = null;
+  // A click that lands before hydration does nothing on the shared dev server, so retry until the request goes out.
+  for (let i = 0; i < 4 && !res; i++) {
+    const decided = page.waitForResponse((r) => /\/api\/links\/[^/]+\/confirm/.test(r.url()) && r.request().method() === "POST", { timeout: 15_000 }).catch(() => null);
+    await page.getByRole("button", { name: "Confirm link" }).click();
+    res = await decided;
+  }
+  expect(res, "confirm request sent").toBeTruthy();
+  if (!res) return;
   expect(res.status(), `confirm link: ${await res.text().catch(() => "")}`).toBe(200);
   const toast = page.getByRole("status").filter({ hasText: "Record linked to" });
   await expect(toast).toBeVisible();
@@ -203,22 +213,23 @@ test("scene 8: the Gurpreet Kaur flag gets a case review and is reassigned to th
   await login(page, "doctor", "/flags");
   await page.goto("/flags");
   await expect(page.getByRole("heading", { level: 1, name: "Flags" })).toBeVisible();
-  const card = page
-    .getByRole("listitem")
-    .filter({ hasText: /KAUR, Gurpreet/ })
-    .filter({ has: page.getByRole("button", { name: "Reassign to the right patient" }) })
-    .first();
-  await expect(card, "an open Gurpreet Kaur flag with a better-fit patient").toBeVisible();
-  await expect(card.getByText(/Likely belongs to: KAUR, Gurpreet/)).toBeVisible();
+  const kaur = page.getByRole("listitem").filter({ hasText: /KAUR, Gurpreet/ }).filter({ has: page.getByRole("region", { name: "Optional review" }) });
+  const withReassign = kaur.filter({ has: page.getByRole("button", { name: "Reassign to the right patient" }) });
+  const canReassign = (await withReassign.count()) > 0;
+  expect.soft(canReassign, "an open Gurpreet Kaur flag with a better-fit patient (needs a fresh DB after a reassign)").toBe(true);
+  const card = canReassign ? withReassign.first() : kaur.first();
+  await expect(card, "an open Gurpreet Kaur flag").toBeVisible();
+  if (canReassign) await expect(card.getByText(/Likely belongs to: KAUR, Gurpreet/)).toBeVisible();
 
   const review = card.getByRole("region", { name: "Optional review" });
-  await expect(review, "case review is shown (needs AI enabled or a stored review)").toBeVisible();
   const run = review.getByRole("button", { name: /Get a second opinion|Ask again/ });
   if (!(await review.getByText(/^Suggests: /).count())) await run.click();
   await expect(review.getByText(/^Suggests: /)).toBeVisible({ timeout: 90_000 });
   await expect(review.locator("a").first()).toBeVisible();
-  await card.scrollIntoViewIfNeeded();
+  await card.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await page.mouse.wheel(0, -80);
   await shot(page, SHOTS, "08-flag-review");
+  if (!canReassign) return;
 
   await card.getByRole("button", { name: "Reassign to the right patient" }).click();
   const dialog = page.getByRole("dialog");

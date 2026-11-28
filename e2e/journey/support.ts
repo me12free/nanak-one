@@ -37,6 +37,20 @@ export const QUEUE_PAIR = [byName("Mohammed Ali"), byName("Muhammad Ali")].filte
 
 export async function shot(page: Page, dir: string, name: string) {
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          Array.from(document.querySelectorAll("main img")).every((el) => {
+            const img = el as HTMLImageElement;
+            const r = img.getBoundingClientRect();
+            const onScreen = r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
+            return !onScreen || (img.complete && img.naturalWidth > 0);
+          }),
+        ),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(dir, `${name}.png`) });
 }

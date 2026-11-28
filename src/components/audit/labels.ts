@@ -1,0 +1,38 @@
+export const AUDIT_LABEL: Record<string, string> = {
+  "auth.login": "Signed in",
+  "auth.demo_login": "Demo sign-in",
+  "auth.login_failed": "Sign-in failed",
+  "auth.lockout": "Account locked",
+  "auth.logout": "Signed out",
+  "access.denied": "Access denied",
+  "patient.view": "Opened chart",
+  "identity.verify": "Identity checked",
+  "identity.verify_failed": "Identity check failed",
+  "identity.override": "Identity check overridden",
+  "identity.profile_update": "Identity needs changed",
+  "photo.view": "Viewed photo",
+  "photo.capture": "Took photo",
+  "wristband.issue": "Printed wristband",
+  "wristband.scan": "Scanned wristband",
+  "wristband.scan_revoked": "Scanned replaced wristband",
+  "identifiers.reveal": "Revealed identifiers",
+  "summary.view": "Viewed summary",
+  "summary.ai_generate": "Written summary generated",
+  "link.suggest": "Suggested link",
+  "link.confirm": "Linked",
+  "link.reject": "Marked not this patient",
+  "link.undo": "Undid link",
+  "matching.run": "Ran matching",
+  "order.check": "Checked order",
+  "order.action": "Recorded order action",
+  "watchdog.ack": "Acknowledged warning",
+  "watchdog.override": "Overrode block",
+  "watchdog.ai_explain": "Explanation generated",
+  "import.run": "Imported records",
+  "user.create": "Created user",
+  "user.update": "Changed user",
+};
+
+export function auditLabel(action: string): string {
+  return AUDIT_LABEL[action] ?? action.replace(/[._]/g, " ");
+}

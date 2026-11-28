@@ -1,0 +1,401 @@
+{
+ "duplicates": [
+  {
+   "a": "DEMO-000123",
+   "b": "DEMO-000132",
+   "note": "MRN digits transposed"
+  },
+  {
+   "a": "DEMO-000608",
+   "b": "DEMO-000708",
+   "note": "Name order swapped"
+  },
+  {
+   "a": "DEMO-000711",
+   "b": "DEMO-000912",
+   "note": "Newborn registered as baby of the mother, then under her own name"
+  },
+  {
+   "a": "DEMO-000605",
+   "b": "DEMO-000615",
+   "note": "Middle name dropped at a casualty visit"
+  },
+  {
+   "a": "DEMO-001001",
+   "b": "DEMO-001183",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001002",
+   "b": "DEMO-001184",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001003",
+   "b": "DEMO-001185",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001004",
+   "b": "DEMO-001186",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001005",
+   "b": "DEMO-001187",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001006",
+   "b": "DEMO-001188",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001007",
+   "b": "DEMO-001189",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001008",
+   "b": "DEMO-001190",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001009",
+   "b": "DEMO-001191",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001010",
+   "b": "DEMO-001192",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001011",
+   "b": "DEMO-001193",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001012",
+   "b": "DEMO-001194",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001013",
+   "b": "DEMO-001195",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001014",
+   "b": "DEMO-001196",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001015",
+   "b": "DEMO-001197",
+   "category": "exact_duplicate",
+   "note": "Registered twice with identical details"
+  },
+  {
+   "a": "DEMO-001016",
+   "b": "DEMO-001198",
+   "category": "near_duplicate_spelling",
+   "note": "Near duplicate: spelling"
+  },
+  {
+   "a": "DEMO-001017",
+   "b": "DEMO-001199",
+   "category": "near_duplicate_order_swap",
+   "note": "Near duplicate: order swap"
+  },
+  {
+   "a": "DEMO-001018",
+   "b": "DEMO-001200",
+   "category": "near_duplicate_dob_swap",
+   "note": "Near duplicate: dob swap"
+  },
+  {
+   "a": "DEMO-005747",
+   "b": "DEMO-005774",
+   "category": "near_duplicate_mrn_transposed",
+   "note": "Near duplicate: mrn transposed"
+  },
+  {
+   "a": "DEMO-001020",
+   "b": "DEMO-001202",
+   "category": "near_duplicate_middle_dropped",
+   "note": "Near duplicate: middle dropped"
+  },
+  {
+   "a": "DEMO-001021",
+   "b": "DEMO-001203",
+   "category": "near_duplicate_spelling",
+   "note": "Near duplicate: spelling"
+  },
+  {
+   "a": "DEMO-001022",
+   "b": "DEMO-001204",
+   "category": "near_duplicate_order_swap",
+   "note": "Near duplicate: order swap"
+  },
+  {
+   "a": "DEMO-001023",
+   "b": "DEMO-001205",
+   "category": "near_duplicate_dob_swap",
+   "note": "Near duplicate: dob swap"
+  },
+  {
+   "a": "DEMO-005792",
+   "b": "DEMO-005729",
+   "category": "near_duplicate_mrn_transposed",
+   "note": "Near duplicate: mrn transposed"
+  },
+  {
+   "a": "DEMO-001025",
+   "b": "DEMO-001207",
+   "category": "near_duplicate_middle_dropped",
+   "note": "Near duplicate: middle dropped"
+  },
+  {
+   "a": "DEMO-001026",
+   "b": "DEMO-001208",
+   "category": "near_duplicate_spelling",
+   "note": "Near duplicate: spelling"
+  },
+  {
+   "a": "DEMO-001027",
+   "b": "DEMO-001209",
+   "category": "near_duplicate_order_swap",
+   "note": "Near duplicate: order swap"
+  },
+  {
+   "a": "DEMO-001028",
+   "b": "DEMO-001210",
+   "category": "near_duplicate_dob_swap",
+   "note": "Near duplicate: dob swap"
+  },
+  {
+   "a": "DEMO-005758",
+   "b": "DEMO-005785",
+   "category": "near_duplicate_mrn_transposed",
+   "note": "Near duplicate: mrn transposed"
+  },
+  {
+   "a": "DEMO-001030",
+   "b": "DEMO-001212",
+   "category": "near_duplicate_middle_dropped",
+   "note": "Near duplicate: middle dropped"
+  },
+  {
+   "a": "DEMO-001031",
+   "b": "DEMO-001213",
+   "category": "near_duplicate_spelling",
+   "note": "Near duplicate: spelling"
+  },
+  {
+   "a": "DEMO-001032",
+   "b": "DEMO-001214",
+   "category": "near_duplicate_order_swap",
+   "note": "Near duplicate: order swap"
+  },
+  {
+   "a": "DEMO-001033",
+   "b": "DEMO-001215",
+   "category": "near_duplicate_dob_swap",
+   "note": "Near duplicate: dob swap"
+  },
+  {
+   "a": "DEMO-005714",
+   "b": "DEMO-005741",
+   "category": "near_duplicate_mrn_transposed",
+   "note": "Near duplicate: mrn transposed"
+  },
+  {
+   "a": "DEMO-001035",
+   "b": "DEMO-001217",
+   "category": "near_duplicate_middle_dropped",
+   "note": "Near duplicate: middle dropped"
+  },
+  {
+   "a": "DEMO-001036",
+   "b": "DEMO-001218",
+   "category": "near_duplicate_spelling",
+   "note": "Near duplicate: spelling"
+  },
+  {
+   "a": "DEMO-001037",
+   "b": "DEMO-001219",
+   "category": "near_duplicate_order_swap",
+   "note": "Near duplicate: order swap"
+  },
+  {
+   "a": "DEMO-001038",
+   "b": "DEMO-001220",
+   "category": "near_duplicate_dob_swap",
+   "note": "Near duplicate: dob swap"
+  },
+  {
+   "a": "DEMO-005769",
+   "b": "DEMO-005796",
+   "category": "near_duplicate_mrn_transposed",
+   "note": "Near duplicate: mrn transposed"
+  },
+  {
+   "a": "DEMO-001040",
+   "b": "DEMO-001222",
+   "category": "near_duplicate_middle_dropped",
+   "note": "Near duplicate: middle dropped"
+  }
+ ],
+ "sameNamePairs": [
+  {
+   "a": "DEMO-001223",
+   "b": "DEMO-001224",
+   "note": "Two Mary Wanjiku Kariuki waiting today"
+  },
+  {
+   "a": "DEMO-001225",
+   "b": "DEMO-001226",
+   "note": "Twins Baby A and Baby B of Achieng Wekesa"
+  },
+  {
+   "a": "DEMO-001227",
+   "b": "DEMO-001228",
+   "note": "Two John Otieno in the same queue"
+  },
+  {
+   "a": "DEMO-001229",
+   "b": "DEMO-001230",
+   "note": "Fatuma Hassan, adult and adolescent"
+  },
+  {
+   "a": "DEMO-001231",
+   "b": "DEMO-001232",
+   "note": "Two Peter Njoroge"
+  },
+  {
+   "a": "DEMO-000301",
+   "b": "DEMO-000302",
+   "note": "Two Gurpreet Kaur, 34 and 71"
+  }
+ ],
+ "missingFieldRecords": [
+  "LAB-M-0001",
+  "LAB-M-0002",
+  "LAB-M-0003",
+  "LAB-M-0004",
+  "LAB-M-0005",
+  "LAB-M-0006",
+  "LAB-M-0007",
+  "LAB-M-0008",
+  "LAB-M-0009",
+  "LAB-M-0010",
+  "LAB-M-0011",
+  "LAB-M-0012",
+  "LAB-M-0013",
+  "LAB-M-0014",
+  "LAB-M-0015",
+  "LAB-M-0016",
+  "LAB-M-0017",
+  "LAB-M-0018",
+  "LAB-M-0019",
+  "LAB-M-0020"
+ ],
+ "watchdog": [
+  {
+   "orderRef": "ORD-DEMO-000233-02",
+   "presentMrn": "DEMO-000233",
+   "expect": "BETTER_FIT_OTHER"
+  },
+  {
+   "orderRef": "ORD-DEMO-000417-01",
+   "presentMrn": "DEMO-000233",
+   "expect": "PATIENT_MISMATCH"
+  },
+  {
+   "orderRef": "ORD-DEMO-000305-01",
+   "presentMrn": "DEMO-000305",
+   "expect": "ALLERGY"
+  },
+  {
+   "orderRef": "ORD-DEMO-000503-01",
+   "presentMrn": "DEMO-000503",
+   "expect": "SEX"
+  },
+  {
+   "orderRef": "ORD-DEMO-000302-02",
+   "presentMrn": "DEMO-000302",
+   "expect": "SEX"
+  },
+  {
+   "orderRef": "ORD-DEMO-000408-02",
+   "presentMrn": "DEMO-000408",
+   "expect": "AGE"
+  },
+  {
+   "orderRef": "ORD-X-0001",
+   "presentMrn": "DEMO-000301",
+   "expect": "IDENTITY_UNRESOLVED"
+  }
+ ],
+ "consistency": [
+  {
+   "mrn": "DEMO-000302",
+   "rule": "DX_RX_MISMATCH"
+  },
+  {
+   "mrn": "DEMO-000302",
+   "rule": "BLOODGROUP_CONFLICT"
+  },
+  {
+   "mrn": "DEMO-000503",
+   "rule": "SEX_CONFLICT"
+  },
+  {
+   "mrn": "DEMO-000402",
+   "rule": "AGE_CONFLICT"
+  },
+  {
+   "mrn": "DEMO-000305",
+   "rule": "ALLERGY_DISPENSED"
+  },
+  {
+   "mrn": "DEMO-000504",
+   "rule": "TRIAGE_DX_CONFLICT"
+  },
+  {
+   "mrn": "DEMO-000315",
+   "rule": "ORDER_WITHOUT_RESULT"
+  },
+  {
+   "mrn": "DEMO-001234",
+   "rule": "POLICY_VIOLATION"
+  },
+  {
+   "mrn": "DEMO-001001",
+   "rule": "NOTE_SEX"
+  },
+  {
+   "mrn": "DEMO-001002",
+   "rule": "DOSE_AGE"
+  },
+  {
+   "mrn": "DEMO-001009",
+   "rule": "TIMELINE"
+  }
+ ]
+}

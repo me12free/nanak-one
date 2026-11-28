@@ -1,0 +1,99 @@
+{
+  "version": "idp1",
+  "status": "Demonstration policy. It must be validated by the hospital's clinical and data protection leads before use.",
+  "neverCounts": [
+    { "identifier": "bed_number", "reason": "Patients move beds; a bed number is a location, not an identifier." },
+    { "identifier": "queue_number", "reason": "A queue ticket can be swapped or misheard; it is a location, not an identifier." },
+    { "identifier": "wristband_scan", "reason": "The wristband finds the record; stickers can be swapped, so it never proves identity." }
+  ],
+  "minimumPerTouchpoint": {
+    "registration": 2,
+    "queue_call": 2,
+    "triage": 2,
+    "consultation": 2,
+    "lab": 2,
+    "pharmacy": 2,
+    "ward": 2,
+    "imaging": 2
+  },
+  "identifiers": {
+    "name_and_dob_stated": { "label": "Full name and date of birth, said by the patient", "method": "patient_states_name_dob" },
+    "national_id": { "label": "National ID number", "method": "id_document" },
+    "birth_certificate": { "label": "Birth certificate number", "method": "id_document" },
+    "sha_number": { "label": "SHA number", "method": "id_document" },
+    "refugee_or_alien_id": { "label": "UNHCR or alien registration number", "method": "id_document" },
+    "passport": { "label": "Passport number", "method": "id_document" },
+    "phone": { "label": "Phone number on file", "method": "phone_stated" },
+    "guardian_phone": { "label": "Parent or guardian's phone number", "method": "phone_stated" },
+    "mother_mrn": { "label": "Mother's hospital number", "method": "mother_mrn" },
+    "guardian_confirms": { "label": "Parent or guardian states the name and date of birth", "method": "guardian_confirms" },
+    "photo": { "label": "Photo on file, compared by staff", "method": "photo_compare" },
+    "second_staff": { "label": "A second staff member who knows the patient", "method": "second_staff_attest" },
+    "temporary_alias": { "label": "Temporary emergency alias and number", "method": null },
+    "biometric": { "label": "Biometric reader", "method": "biometric" }
+  },
+  "groups": {
+    "newborn": {
+      "label": "Newborn (under 28 days)",
+      "match": { "maxAgeDays": 27 },
+      "strongest": ["mother_mrn", "guardian_confirms", "guardian_phone", "second_staff"],
+      "avoid": [
+        { "identifier": "national_id", "reason": "Newborns have no national ID; a parent's ID must never be recorded as the baby's." },
+        { "identifier": "biometric", "reason": "Fingerprints are not usable for newborns." },
+        { "identifier": "photo", "reason": "A newborn's face changes quickly." },
+        { "identifier": "name_and_dob_stated", "reason": "A baby cannot speak for itself." }
+      ]
+    },
+    "infant_child": {
+      "label": "Infant or child (28 days to 11 years)",
+      "match": { "minAgeDays": 28, "maxAgeYears": 11 },
+      "strongest": ["guardian_confirms", "birth_certificate", "guardian_phone", "photo", "name_and_dob_stated"],
+      "avoid": [
+        { "identifier": "national_id", "reason": "Children have no national ID; a guardian's ID must not be recorded as the child's." },
+        { "identifier": "biometric", "reason": "Biometrics are not used to identify children." }
+      ]
+    },
+    "adolescent": {
+      "label": "Adolescent (12 to 17 years)",
+      "match": { "minAgeYears": 12, "maxAgeYears": 17 },
+      "strongest": ["name_and_dob_stated", "birth_certificate", "guardian_confirms", "guardian_phone", "photo"],
+      "avoid": [
+        { "identifier": "national_id", "reason": "National IDs are issued at 18; a national ID on an adolescent is usually a guardian's." },
+        { "identifier": "biometric", "reason": "Biometrics are not used to identify children." }
+      ]
+    },
+    "adult": {
+      "label": "Adult (18 to 64 years)",
+      "match": { "minAgeYears": 18, "maxAgeYears": 64 },
+      "strongest": ["name_and_dob_stated", "national_id", "sha_number", "phone", "photo", "biometric"],
+      "avoid": []
+    },
+    "elderly": {
+      "label": "Older adult (65 years and over)",
+      "match": { "minAgeYears": 65 },
+      "strongest": ["photo", "national_id", "name_and_dob_stated", "guardian_confirms", "phone", "biometric"],
+      "avoid": [{ "identifier": "biometric", "reason": "Worn fingerprints and ageing faces match less reliably; use last." }]
+    },
+    "no_documents": {
+      "label": "No Kenyan documents (refugee or foreign national)",
+      "match": { "flag": "no_kenyan_documents" },
+      "strongest": ["name_and_dob_stated", "refugee_or_alien_id", "passport", "phone", "photo"],
+      "avoid": [{ "identifier": "national_id", "reason": "Not issued to this patient." }]
+    },
+    "unidentified": {
+      "label": "Unidentified emergency patient",
+      "match": { "flag": "unconscious_or_emergency" },
+      "strongest": ["temporary_alias", "photo", "second_staff", "guardian_confirms"],
+      "avoid": [
+        { "identifier": "name_and_dob_stated", "reason": "The patient cannot speak for themselves." },
+        { "identifier": "phone", "reason": "The patient cannot say a number." }
+      ]
+    }
+  },
+  "planMethods": {
+    "neonate_lt_3m": ["mother_mrn", "guardian_confirms", "phone_stated", "second_staff_attest"],
+    "child": ["guardian_confirms", "patient_states_name_dob", "phone_stated", "photo_compare", "id_document"],
+    "adult": ["patient_states_name_dob", "id_document", "phone_stated", "photo_compare", "biometric"],
+    "elderly": ["photo_compare", "id_document", "patient_states_name_dob", "guardian_confirms", "phone_stated", "biometric"]
+  }
+}

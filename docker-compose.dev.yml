@@ -1,0 +1,19 @@
+name: right-record-dev
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rightrecord
+      POSTGRES_USER: rr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required, see .env.example}
+    volumes:
+      - dbdata_dev:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT:-55440}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rr -d rightrecord"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  dbdata_dev: {}

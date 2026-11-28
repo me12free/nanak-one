@@ -1,0 +1,60 @@
+name: right-record
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rightrecord
+      POSTGRES_USER: rr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required, see .env.example}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rr -d rightrecord"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required, see .env.example}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD is required, see .env.example}
+      DB_HOST: db
+      DB_PORT: "5432"
+      DATA_ENC_KEY: ${DATA_ENC_KEY:?DATA_ENC_KEY is required, see .env.example}
+      BLIND_INDEX_KEY: ${BLIND_INDEX_KEY:?BLIND_INDEX_KEY is required, see .env.example}
+      WRISTBAND_KEY: ${WRISTBAND_KEY:?WRISTBAND_KEY is required, see .env.example}
+      APP_BASE_URL: ${APP_BASE_URL:?APP_BASE_URL is required, see .env.example}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-haiku-5-5}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Off unless set; when HMIS_HOOK_ENABLED=true the app refuses to start without a valid HMIS_HOOK_SECRET.
+      HMIS_HOOK_ENABLED: ${HMIS_HOOK_ENABLED:-false}
+      HMIS_HOOK_SECRET: ${HMIS_HOOK_SECRET:-}
+      EVAL_DIR: /app/data/eval
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_ENV: production
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+volumes:
+  dbdata: {}

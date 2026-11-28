@@ -1,0 +1,428 @@
+{
+ "servicePoints": [
+  {
+   "code": "OPD-GENERAL",
+   "name": "General outpatient clinic"
+  },
+  {
+   "code": "OPD-MCH",
+   "name": "Mother and child clinic"
+  }
+ ],
+ "tickets": [
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "A014",
+   "mrn": "DEMO-000607",
+   "arrivedAt": "2026-11-29T07:00:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "A015",
+   "mrn": "DEMO-000801",
+   "arrivedAt": "2026-11-29T07:15:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "A016",
+   "mrn": "DEMO-000608",
+   "arrivedAt": "2026-11-29T07:24:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "A017",
+   "mrn": "DEMO-000802",
+   "arrivedAt": "2026-11-29T07:30:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "A018",
+   "mrn": "DEMO-000604",
+   "arrivedAt": "2026-11-29T07:45:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "A019",
+   "mrn": "DEMO-000132",
+   "arrivedAt": "2026-11-29T08:00:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B001",
+   "mrn": "DEMO-001041",
+   "arrivedAt": "2026-11-29T07:00:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B002",
+   "mrn": "DEMO-001042",
+   "arrivedAt": "2026-11-29T07:06:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B003",
+   "mrn": "DEMO-001043",
+   "arrivedAt": "2026-11-29T07:12:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B004",
+   "mrn": "DEMO-001044",
+   "arrivedAt": "2026-11-29T07:18:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B005",
+   "mrn": "DEMO-001045",
+   "arrivedAt": "2026-11-29T07:24:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B006",
+   "mrn": "DEMO-001046",
+   "arrivedAt": "2026-11-29T07:30:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B007",
+   "mrn": "DEMO-001047",
+   "arrivedAt": "2026-11-29T07:36:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B008",
+   "mrn": "DEMO-001048",
+   "arrivedAt": "2026-11-29T07:42:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "C009",
+   "mrn": "DEMO-001049",
+   "arrivedAt": "2026-11-29T07:48:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B010",
+   "mrn": "DEMO-001050",
+   "arrivedAt": "2026-11-29T07:54:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B011",
+   "mrn": "DEMO-001051",
+   "arrivedAt": "2026-11-29T08:00:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B012",
+   "mrn": "DEMO-001052",
+   "arrivedAt": "2026-11-29T08:06:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B013",
+   "mrn": "DEMO-001053",
+   "arrivedAt": "2026-11-29T08:12:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B014",
+   "mrn": "DEMO-001054",
+   "arrivedAt": "2026-11-29T08:18:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B015",
+   "mrn": "DEMO-001055",
+   "arrivedAt": "2026-11-29T08:24:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B016",
+   "mrn": "DEMO-001056",
+   "arrivedAt": "2026-11-29T08:30:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B017",
+   "mrn": "DEMO-001057",
+   "arrivedAt": "2026-11-29T08:36:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B018",
+   "mrn": "DEMO-001058",
+   "arrivedAt": "2026-11-29T08:42:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B019",
+   "mrn": "DEMO-001059",
+   "arrivedAt": "2026-11-29T08:48:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B020",
+   "mrn": "DEMO-001060",
+   "arrivedAt": "2026-11-29T08:54:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "C021",
+   "mrn": "DEMO-001061",
+   "arrivedAt": "2026-11-29T09:00:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B022",
+   "mrn": "DEMO-001062",
+   "arrivedAt": "2026-11-29T09:06:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B023",
+   "mrn": "DEMO-001063",
+   "arrivedAt": "2026-11-29T09:12:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B024",
+   "mrn": "DEMO-001064",
+   "arrivedAt": "2026-11-29T09:18:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B025",
+   "mrn": "DEMO-001065",
+   "arrivedAt": "2026-11-29T09:24:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B026",
+   "mrn": "DEMO-001066",
+   "arrivedAt": "2026-11-29T09:30:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B027",
+   "mrn": "DEMO-001067",
+   "arrivedAt": "2026-11-29T09:36:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B028",
+   "mrn": "DEMO-001068",
+   "arrivedAt": "2026-11-29T09:42:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B029",
+   "mrn": "DEMO-001069",
+   "arrivedAt": "2026-11-29T09:48:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B030",
+   "mrn": "DEMO-001070",
+   "arrivedAt": "2026-11-29T09:54:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B031",
+   "mrn": "DEMO-001071",
+   "arrivedAt": "2026-11-29T10:00:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B032",
+   "mrn": "DEMO-001072",
+   "arrivedAt": "2026-11-29T10:06:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B033",
+   "mrn": "DEMO-001073",
+   "arrivedAt": "2026-11-29T10:12:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B034",
+   "mrn": "DEMO-001074",
+   "arrivedAt": "2026-11-29T10:18:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B035",
+   "mrn": "DEMO-001075",
+   "arrivedAt": "2026-11-29T10:24:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B036",
+   "mrn": "DEMO-001076",
+   "arrivedAt": "2026-11-29T10:30:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B037",
+   "mrn": "DEMO-001077",
+   "arrivedAt": "2026-11-29T10:36:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B038",
+   "mrn": "DEMO-001078",
+   "arrivedAt": "2026-11-29T10:42:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "C039",
+   "mrn": "DEMO-001079",
+   "arrivedAt": "2026-11-29T10:48:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B040",
+   "mrn": "DEMO-001080",
+   "arrivedAt": "2026-11-29T10:54:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B041",
+   "mrn": "DEMO-001081",
+   "arrivedAt": "2026-11-29T07:00:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B042",
+   "mrn": "DEMO-001082",
+   "arrivedAt": "2026-11-29T07:06:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B043",
+   "mrn": "DEMO-001083",
+   "arrivedAt": "2026-11-29T07:12:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B044",
+   "mrn": "DEMO-001084",
+   "arrivedAt": "2026-11-29T07:18:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B045",
+   "mrn": "DEMO-001085",
+   "arrivedAt": "2026-11-29T07:24:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "C046",
+   "mrn": "DEMO-001086",
+   "arrivedAt": "2026-11-29T07:30:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B047",
+   "mrn": "DEMO-001087",
+   "arrivedAt": "2026-11-29T07:36:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B048",
+   "mrn": "DEMO-001088",
+   "arrivedAt": "2026-11-29T07:42:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "C049",
+   "mrn": "DEMO-001089",
+   "arrivedAt": "2026-11-29T07:48:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B050",
+   "mrn": "DEMO-001090",
+   "arrivedAt": "2026-11-29T07:54:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B051",
+   "mrn": "DEMO-001091",
+   "arrivedAt": "2026-11-29T08:00:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B052",
+   "mrn": "DEMO-001092",
+   "arrivedAt": "2026-11-29T08:06:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B053",
+   "mrn": "DEMO-001093",
+   "arrivedAt": "2026-11-29T08:12:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B054",
+   "mrn": "DEMO-001094",
+   "arrivedAt": "2026-11-29T08:18:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "B055",
+   "mrn": "DEMO-001095",
+   "arrivedAt": "2026-11-29T08:24:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "M001",
+   "mrn": "DEMO-001223",
+   "arrivedAt": "2026-11-29T07:12:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "M002",
+   "mrn": "DEMO-001224",
+   "arrivedAt": "2026-11-29T07:21:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "M003",
+   "mrn": "DEMO-001233",
+   "arrivedAt": "2026-11-29T07:30:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "M004",
+   "mrn": "DEMO-001234",
+   "arrivedAt": "2026-11-29T07:39:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "M005",
+   "mrn": "DEMO-001225",
+   "arrivedAt": "2026-11-29T07:48:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-MCH",
+   "ticketNo": "M006",
+   "mrn": "DEMO-001226",
+   "arrivedAt": "2026-11-29T07:57:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "A30",
+   "mrn": "DEMO-001227",
+   "arrivedAt": "2026-11-29T08:00:00.000Z"
+  },
+  {
+   "servicePoint": "OPD-GENERAL",
+   "ticketNo": "A31",
+   "mrn": "DEMO-001228",
+   "arrivedAt": "2026-11-29T08:12:00.000Z"
+  }
+ ]
+}

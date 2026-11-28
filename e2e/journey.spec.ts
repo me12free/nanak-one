@@ -1,0 +1,219 @@
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { login, passIdentityCheck } from "./helpers";
+import { MARY, MOHAMMED_AHMED, OPD, QUEUE_PAIR, findLinkItem, findOrder, findPatient, shot } from "./journey/support";
+
+const SHOTS = path.join(__dirname, "journey", "shots");
+
+test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "light", reducedMotion: "reduce" });
+let linkItemId: string | null = null;
+
+test("scene 1: registration search finds the existing patient instead of creating a duplicate", async ({ page }) => {
+  await login(page, "clerk", "/register");
+  await page.goto("/register");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Given name").fill("Wanjiku");
+  await page.getByLabel("Family name").fill("Mary");
+  await page.getByRole("radio", { name: "Female" }).check();
+  await page.getByLabel("Date of birth").fill(MARY.dob);
+  const checked = page.waitForResponse((r) => r.url().includes("/api/registrations/check"));
+  await page.getByRole("button", { name: "Search before creating" }).click();
+  expect((await checked).status()).toBe(200);
+
+  const results = page.getByRole("region", { name: "Possible existing patients" });
+  await expect(results.getByText(/^This person (probably already has|may already have) a file\./)).toBeVisible();
+  await expect(results.getByText(/^Ask for: /)).toBeVisible();
+  const card = results.getByRole("article").filter({ hasText: MARY.displayName });
+  await expect(card).toBeVisible();
+  await expect(card.getByText(/Likely|Strong|Possible|match/i).first()).toBeVisible();
+  await shot(page, SHOTS, "01-register");
+
+  await card.getByRole("link", { name: "This is the patient: check identity" }).click();
+  await expect(page).toHaveURL(/\/patients\/[0-9a-f-]+\/verify\?/);
+  await passIdentityCheck(page, MARY);
+});
+
+test("scene 2: the queue warns about similar names and the desk check passes for the right patient", async ({ page }) => {
+  test.setTimeout(150_000);
+  await login(page, "nurse", `/queues/${OPD}`);
+  await page.goto(`/queues/${OPD}`);
+  const waiting = page.getByRole("region", { name: "Waiting" }).or(page.locator("section[aria-labelledby='waiting-h']"));
+
+  for (const p of QUEUE_PAIR) {
+    if (await waiting.getByText(p.displayName, { exact: true }).count()) continue;
+    const add = page.locator("section").filter({ has: page.getByRole("heading", { name: "Add a patient to this queue" }) });
+    await add.getByLabel("Name or MRN").fill(p.name);
+    await add.getByRole("button", { name: /Find/ }).click();
+    await add.getByRole("listitem").filter({ hasText: p.displayName }).first().getByRole("button", { name: "Add" }).click();
+    await expect(page.getByText(new RegExp(`Ticket \\S+ given to ${p.displayName.replace(/[,]/g, "\\,")}`))).toBeVisible();
+  }
+  await expect(waiting.getByRole("status").filter({ hasText: /waiting patients have similar names/ })).toBeVisible();
+
+  const called = page.getByRole("status").filter({ hasText: "Now calling" });
+  let who: (typeof QUEUE_PAIR)[number] | undefined;
+  for (let i = 0; i < 12 && !who; i++) {
+    await page.getByRole("button", { name: "Call next" }).click();
+    await expect(called).toBeVisible();
+    const text = (await called.textContent()) ?? "";
+    who = QUEUE_PAIR.find((p) => text.includes(p.displayName));
+    if (!who) {
+      await called.getByRole("button", { name: "Served" }).click();
+      await expect(called).toBeHidden();
+    }
+  }
+  expect(who, "one of the similar-name pair was called").toBeTruthy();
+  await expect(called.getByText(/\d+ patients with similar names are waiting\./)).toBeVisible();
+  await expect(called.getByText(/Call by full name and year of birth/)).toBeVisible();
+  await expect(called.locator("blockquote")).toContainText(who!.dob.slice(0, 4));
+  await shot(page, SHOTS, "02-queue");
+
+  await called.getByRole("link", { name: "Patient is here: check identity" }).click();
+  await expect(page).toHaveURL(/\/verify\?/);
+  await passIdentityCheck(page, who!);
+});
+
+test("scene 3: a misspelt lab result waits as a suggestion with reasons, not a link", async ({ page }) => {
+  await login(page, "lab");
+  const labQueue = await page.request.get("/api/link-queue");
+  expect(labQueue.status(), "the lab cannot link records itself").toBe(403);
+
+  await login(page, "clerk", "/links");
+  const item = await findLinkItem(page);
+  linkItemId = item.id;
+  expect(item.status).toBe("candidate");
+
+  await page.goto("/links");
+  await expect(page.getByRole("heading", { level: 1, name: "Review queue" })).toBeVisible();
+  await expect(page.getByText("Nothing is linked until you confirm.")).toBeVisible();
+  await page.goto(`/links/${item.id}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Is this record for this patient?" })).toBeVisible();
+  await expect(page.getByText(item.sourceRecord.rawName).first()).toBeVisible();
+  await expect(page.getByText(item.patient.displayName).first()).toBeVisible();
+  await expect(page.getByText(/Match|Close|Differs|Missing/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm link" })).toBeVisible();
+  await shot(page, SHOTS, "03-suggestion");
+});
+
+test("scene 4: the clerk confirms the link, then one click undoes it", async ({ page }) => {
+  await login(page, "clerk", "/links");
+  linkItemId ??= (await findLinkItem(page)).id;
+  await page.goto(`/links/${linkItemId}`);
+  await page.getByRole("button", { name: "Confirm link" }).click();
+  const toast = page.getByRole("status").filter({ hasText: "Record linked to" });
+  await expect(toast).toBeVisible();
+  await expect(toast.getByRole("button", { name: "Undo" })).toBeVisible();
+  await shot(page, SHOTS, "04-confirm-undo");
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Undone. The record is back in the queue.")).toBeVisible();
+  const after = (await page.request.get(`/api/links/${linkItemId}`).then((r) => (r.ok() ? r.json() : null))) as { status?: string } | null;
+  if (after?.status) expect(after.status).toBe("candidate");
+});
+
+async function bed(page: Page, label: string) {
+  return page.locator(`a[aria-label^='Bed ${label},']`);
+}
+
+test("scene 5: the ward board marks both Ahmeds and bed 3 asks for two identifiers first", async ({ page }) => {
+  await login(page, "doctor", "/wards");
+  await page.goto("/wards");
+  await page.getByRole("link", { name: /Medical/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /name alerts? on this ward/ })).toBeVisible();
+  const bed3 = await bed(page, "3");
+  const bed9 = await bed(page, "9");
+  await expect(bed3).toHaveAttribute("aria-label", /AHMED, Mohammed, (name alert|similar name) [12] of 2/);
+  await expect(bed9).toHaveAttribute("aria-label", /AHMED, Mohamed, (name alert|similar name) [12] of 2/);
+  await expect(bed3).toContainText(/[12] of 2/);
+  await expect(bed9).toContainText(/[12] of 2/);
+  await expect(page.getByRole("complementary", { name: "Name alerts" })).toContainText("Check two identifiers");
+  await shot(page, SHOTS, "05-ward-board");
+
+  await bed3.click();
+  await expect(page).toHaveURL(/\/verify\?/);
+  await expect(page.getByRole("heading", { level: 1, name: "Check this is the right patient" })).toBeVisible();
+  await expect(page.getByText("Mohammed Ahmed")).toHaveCount(0);
+});
+
+test("scene 6: after the identity check the summary is built from confirmed records, every line cited", async ({ page }) => {
+  await login(page, "doctor", "/wards");
+  await page.goto("/wards");
+  await page.getByRole("link", { name: /Medical/ }).first().click();
+  await (await bed(page, "3")).click();
+  await passIdentityCheck(page, MOHAMMED_AHMED);
+  await page.getByRole("link", { name: "Open chart" }).click();
+  await expect(page).toHaveURL(/\/patients\/[0-9a-f-]+(\?|$)/);
+  await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+  await expect(page.getByText(/Built only from \d+ confirmed record/)).toBeVisible();
+  const chips = page.locator("a[aria-label^='Source:']");
+  expect(await chips.count()).toBeGreaterThan(0);
+  await shot(page, SHOTS, "06-summary");
+});
+
+test("scene 7: insulin for the bed 3 patient is blocked as BETTER_FIT_OTHER pointing at bed 9", async ({ page }) => {
+  await login(page, "nurse");
+  const p = await findPatient(page, "Mohammed Ahmed", MOHAMMED_AHMED.displayName);
+  const orderId = await findOrder(page, p.id, "INSULIN_SOLUBLE");
+  await page.goto(`/orders/${orderId}/act`);
+  await page.getByRole("region", { name: /Or check the patient on the order/ }).getByRole("button").click();
+  await expect(page).toHaveURL(/\/verify\?/);
+  await passIdentityCheck(page, MOHAMMED_AHMED);
+
+  const check = page.waitForResponse((r) => r.url().includes(`/api/orders/${orderId}/check`) && r.request().method() === "POST");
+  await page.getByRole("status").filter({ hasText: /Identity confirmed/ }).getByRole("link").click();
+  const body = (await (await check).json()) as { verdict: string; flags: { ruleCode: string; evidence: { otherDisplayName?: string; otherWardBed?: string } }[] };
+  const better = body.flags.find((f) => f.ruleCode === "BETTER_FIT_OTHER");
+  expect(better, "BETTER_FIT_OTHER finding").toBeTruthy();
+  expect(better!.evidence.otherDisplayName).toBe("AHMED, Mohamed");
+
+  await expect(page.getByRole("heading", { level: 2, name: "Possible wrong patient" })).toBeVisible();
+  await expect(page.getByText(/fits AHMED, Mohamed \(Bed 9/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Override with a reason" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Stop and verify a different patient" })).toBeVisible();
+  await shot(page, SHOTS, "07-insulin-blocked");
+});
+
+test("scene 8: the Gurpreet Kaur flag gets a case review and is reassigned to the right patient", async ({ page }) => {
+  test.setTimeout(150_000);
+  await login(page, "doctor", "/flags");
+  await page.goto("/flags");
+  await expect(page.getByRole("heading", { level: 1, name: "Flags" })).toBeVisible();
+  const card = page
+    .getByRole("listitem")
+    .filter({ hasText: /KAUR, Gurpreet/ })
+    .filter({ has: page.getByRole("button", { name: "Reassign to the right patient" }) })
+    .first();
+  await expect(card, "an open Gurpreet Kaur flag with a better-fit patient").toBeVisible();
+  await expect(card.getByText(/Likely belongs to: KAUR, Gurpreet/)).toBeVisible();
+
+  const review = card.getByRole("region", { name: "Optional review" });
+  await expect(review, "case review is shown (needs AI enabled or a stored review)").toBeVisible();
+  const run = review.getByRole("button", { name: /Get a second opinion|Ask again/ });
+  if (!(await review.getByText(/^Suggests: /).count())) await run.click();
+  await expect(review.getByText(/^Suggests: /)).toBeVisible({ timeout: 90_000 });
+  await expect(review.locator("a").first()).toBeVisible();
+  await card.scrollIntoViewIfNeeded();
+  await shot(page, SHOTS, "08-flag-review");
+
+  await card.getByRole("button", { name: "Reassign to the right patient" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Move this record to the right patient?")).toBeVisible();
+  await dialog.getByLabel("Reason").fill("Result fits the younger patient: age and history match");
+  await dialog.getByRole("button", { name: "Move the record" }).click();
+  const toast = page.getByRole("status").filter({ hasText: /Record moved to KAUR, Gurpreet/ });
+  await expect(toast).toBeVisible();
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Undone. The record is back with the first patient.")).toBeVisible();
+});
+
+test("scene 9: the safety impact page shows real, non-zero counts", async ({ page }) => {
+  await login(page, "doctor", "/impact");
+  await page.goto("/impact");
+  await expect(page.getByRole("heading", { level: 1, name: "Safety impact" })).toBeVisible();
+  for (const label of ["Possible wrong patient caught", "Orders checked", "Identity checks passed", "Queue calls"]) {
+    const value = page.getByText(label, { exact: true }).locator("xpath=following-sibling::p[1]");
+    const n = Number(((await value.textContent()) ?? "").replace(/[^\d]/g, ""));
+    expect(n, label).toBeGreaterThan(0);
+  }
+  await expect(page.getByText("Wrong automatic links", { exact: true }).first()).toBeVisible();
+  await shot(page, SHOTS, "09-impact");
+});

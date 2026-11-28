@@ -1,0 +1,159 @@
+:root {
+  color-scheme: light;
+  --brand-navy: #012758;
+  --brand-blue: #0528E4;
+  --brand-blue-bright: #1F66FC;
+  --brand-gold: #FBD007;
+  --bg: #F6F8FB;
+  --bg-sidebar: #FBFCFE;
+  --surface: #FFFFFF;
+  --surface-2: #F1F5F9;
+  --surface-3: #E5EAF1;
+  --text: #0F172A;
+  --text-muted: #505C6E;
+  --text-subtle: #647084;
+  --border: #E2E8F0;
+  --border-strong: #7C8AA0;
+  --primary: #0528E4;
+  --primary-hover: #0420B6;
+  --on-primary: #FFFFFF;
+  --primary-tint: #EEF2FF;
+  --primary-soft: #DCE3FF;
+  --alert-bg: #FFF4E5;
+  --alert-text: #8A3A06;
+  --alert-edge: #C2570C;
+  --alert-strong: #9A3F07;
+  --warn-bg: #FFF7ED;
+  --warn-text: #92400E;
+  --warn-edge: #D97706;
+  --danger: #B91C1C;
+  --danger-hover: #991B1B;
+  --on-danger: #FFFFFF;
+  --danger-bg: #FEF2F2;
+  --danger-text: #991B1B;
+  --success: #15803D;
+  --success-bg: #F0FDF4;
+  --success-text: #166534;
+  --info: #0E7490;
+  --info-bg: #ECFEFF;
+  --draft-bg: #EFF2F8;
+  --draft-text: #3D4F7A;
+  --focus: #0528E4;
+  --overlay: rgb(15 23 42 / 0.48);
+
+  --font: "Roboto", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Ubuntu, Arial, sans-serif;
+  --font-heading: "Yantramanav", "Roboto", system-ui, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  --num: tabular-nums lining-nums;
+
+  --target: 44px;
+  --gutter: 16px;
+  --sidebar-w: 248px;
+  --sidebar-rail: 64px;
+  --topbar-h: 56px;
+
+  --r-sm: 5px;
+  --r-md: 7px;
+  --r-lg: 9px;
+
+  --e-1: 0 1px 2px rgb(14 23 38 / 0.05);
+  --e-2: 0 1px 2px rgb(14 23 38 / 0.04), 0 4px 12px rgb(14 23 38 / 0.06);
+  --e-3: 0 2px 4px rgb(14 23 38 / 0.04), 0 12px 32px rgb(14 23 38 / 0.14);
+
+  --dur-fast: 150ms;
+  --dur-base: 180ms;
+  --dur-slow: 200ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+  --focus-ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus);
+  --alert-hatch: repeating-linear-gradient(45deg, var(--alert-edge) 0 3px, transparent 3px 6px);
+  --danger-hatch: repeating-linear-gradient(-45deg, var(--danger) 0 3px, transparent 3px 6px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0B1220;
+    --bg-sidebar: #0D1526;
+    --surface: #111A2E;
+    --surface-2: #17223A;
+    --surface-3: #1F2C48;
+    --text: #E6EBF4;
+    --text-muted: #A3AEC2;
+    --text-subtle: #8C98AE;
+    --border: #22304B;
+    --border-strong: #5E6D88;
+    --primary: #8FA6FF;
+    --primary-hover: #A9BBFF;
+    --on-primary: #0B1220;
+    --primary-tint: #16224A;
+    --primary-soft: #22336A;
+    --alert-bg: #2C1A08;
+    --alert-text: #FFC58A;
+    --alert-edge: #F08A3C;
+    --alert-strong: #FFB070;
+    --warn-bg: #2A1D0A;
+    --warn-text: #FCD34D;
+    --warn-edge: #F59E0B;
+    --danger: #FF8F84;
+    --danger-hover: #FFADA5;
+    --on-danger: #2A0806;
+    --danger-bg: #2D1214;
+    --danger-text: #FFB1A8;
+    --success: #6FD097;
+    --success-bg: #0F2418;
+    --success-text: #9BE0B2;
+    --info: #67D3E8;
+    --info-bg: #0A2229;
+    --draft-bg: #182136;
+    --draft-text: #B9C6EA;
+    --focus: #8FA6FF;
+    --overlay: rgb(0 0 0 / 0.6);
+    --e-1: 0 1px 2px rgb(0 0 0 / 0.35);
+    --e-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px rgb(0 0 0 / 0.35);
+    --e-3: 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.55);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0B1220;
+  --bg-sidebar: #0D1526;
+  --surface: #111A2E;
+  --surface-2: #17223A;
+  --surface-3: #1F2C48;
+  --text: #E6EBF4;
+  --text-muted: #A3AEC2;
+  --text-subtle: #8C98AE;
+  --border: #22304B;
+  --border-strong: #5E6D88;
+  --primary: #8FA6FF;
+  --primary-hover: #A9BBFF;
+  --on-primary: #0B1220;
+  --primary-tint: #16224A;
+  --primary-soft: #22336A;
+  --alert-bg: #2C1A08;
+  --alert-text: #FFC58A;
+  --alert-edge: #F08A3C;
+  --alert-strong: #FFB070;
+  --warn-bg: #2A1D0A;
+  --warn-text: #FCD34D;
+  --warn-edge: #F59E0B;
+  --danger: #FF8F84;
+  --danger-hover: #FFADA5;
+  --on-danger: #2A0806;
+  --danger-bg: #2D1214;
+  --danger-text: #FFB1A8;
+  --success: #6FD097;
+  --success-bg: #0F2418;
+  --success-text: #9BE0B2;
+  --info: #67D3E8;
+  --info-bg: #0A2229;
+  --draft-bg: #182136;
+  --draft-text: #B9C6EA;
+  --focus: #8FA6FF;
+  --overlay: rgb(0 0 0 / 0.6);
+  --e-1: 0 1px 2px rgb(0 0 0 / 0.35);
+  --e-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px rgb(0 0 0 / 0.35);
+  --e-3: 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.55);
+}

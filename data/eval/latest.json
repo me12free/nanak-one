@@ -1,0 +1,310 @@
+{
+  "generatedAt": "2026-11-28T19:28:13.163Z",
+  "dataset": "Synthetic Kenyan hospital fixtures (scripts/fixtures), fictional",
+  "engineVersions": {
+    "matching": "m1",
+    "watchdog": "w1",
+    "kb": "kb1",
+    "consistency": "c2"
+  },
+  "matching": {
+    "recordsEvaluated": 751,
+    "recordsWithTrueOwner": 748,
+    "bands": {
+      "strong": {
+        "suggestions": 705,
+        "correct": 704,
+        "precision": 0.9986,
+        "recall": 0.7567,
+        "f1": 0.861
+      },
+      "strongOrPossible": {
+        "suggestions": 916,
+        "correct": 893,
+        "precision": 0.9749,
+        "recall": 0.9893,
+        "f1": 0.982
+      }
+    },
+    "top1Accuracy": 0.9892,
+    "strongSuggestionsToWrongPatient": 1,
+    "wrongAutomaticLinks": 0,
+    "wrongAutomaticLinksNote": "The engine has no code path that links a record; every link needs a human decision, so automatic links are always 0.",
+    "missedRecords": [
+      "LAB-X-0003",
+      "LAB-X-0007",
+      "LAB-X-0011",
+      "RAD-X-0013",
+      "LAB-M-0010",
+      "LAB-M-0015",
+      "LAB-M-0020",
+      "ORD-X-0001"
+    ],
+    "missingFieldRecords": {
+      "planted": 20,
+      "suggested": 17,
+      "recall": 0.85
+    }
+  },
+  "duplicates": {
+    "labelledPairs": 44,
+    "candidates": 44,
+    "found": 44,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "byCategory": {
+      "curated_duplicate": {
+        "planted": 4,
+        "found": 4,
+        "recall": 1
+      },
+      "exact_duplicate": {
+        "planted": 15,
+        "found": 15,
+        "recall": 1
+      },
+      "near_duplicate_spelling": {
+        "planted": 5,
+        "found": 5,
+        "recall": 1
+      },
+      "near_duplicate_order_swap": {
+        "planted": 5,
+        "found": 5,
+        "recall": 1
+      },
+      "near_duplicate_dob_swap": {
+        "planted": 5,
+        "found": 5,
+        "recall": 1
+      },
+      "near_duplicate_mrn_transposed": {
+        "planted": 5,
+        "found": 5,
+        "recall": 1
+      },
+      "near_duplicate_middle_dropped": {
+        "planted": 5,
+        "found": 5,
+        "recall": 1
+      }
+    },
+    "sameNamePairs": {
+      "planted": 6,
+      "wronglyProposed": 0,
+      "keptApart": 1
+    }
+  },
+  "population": {
+    "patients": 300,
+    "records": 1051
+  },
+  "watchdog": {
+    "labelledCases": 7,
+    "hits": 7,
+    "hitRate": 1,
+    "unlabelledOrdersChecked": 51,
+    "unexpectedBlocks": 0,
+    "falseBlockRate": 0,
+    "detail": [
+      {
+        "orderRef": "ORD-DEMO-000233-02",
+        "present": "DEMO-000233",
+        "expect": "BETTER_FIT_OTHER",
+        "verdict": "block",
+        "rules": [
+          "BETTER_FIT_OTHER",
+          "NO_INDICATION"
+        ]
+      },
+      {
+        "orderRef": "ORD-DEMO-000302-02",
+        "present": "DEMO-000302",
+        "expect": "SEX",
+        "verdict": "block",
+        "rules": [
+          "SEX",
+          "BETTER_FIT_OTHER",
+          "NO_INDICATION"
+        ]
+      },
+      {
+        "orderRef": "ORD-DEMO-000305-01",
+        "present": "DEMO-000305",
+        "expect": "ALLERGY",
+        "verdict": "block",
+        "rules": [
+          "ALLERGY",
+          "BETTER_FIT_OTHER"
+        ]
+      },
+      {
+        "orderRef": "ORD-DEMO-000408-02",
+        "present": "DEMO-000408",
+        "expect": "AGE",
+        "verdict": "block",
+        "rules": [
+          "AGE",
+          "BETTER_FIT_OTHER",
+          "NO_INDICATION"
+        ]
+      },
+      {
+        "orderRef": "ORD-DEMO-000503-01",
+        "present": "DEMO-000503",
+        "expect": "SEX",
+        "verdict": "block",
+        "rules": [
+          "SEX",
+          "BETTER_FIT_OTHER"
+        ]
+      },
+      {
+        "orderRef": "ORD-DEMO-000417-01",
+        "present": "DEMO-000233",
+        "expect": "PATIENT_MISMATCH",
+        "verdict": "hard_stop",
+        "rules": [
+          "PATIENT_MISMATCH"
+        ]
+      },
+      {
+        "orderRef": "ORD-X-0001",
+        "present": "DEMO-000301",
+        "expect": "IDENTITY_UNRESOLVED",
+        "verdict": "hard_stop",
+        "rules": [
+          "IDENTITY_UNRESOLVED"
+        ]
+      }
+    ]
+  },
+  "consistency": {
+    "labelledCases": 11,
+    "hits": 11,
+    "hitRate": 1,
+    "byRule": {
+      "DX_RX_MISMATCH": {
+        "planted": 1,
+        "caught": 1
+      },
+      "BLOODGROUP_CONFLICT": {
+        "planted": 1,
+        "caught": 1
+      },
+      "SEX_CONFLICT": {
+        "planted": 1,
+        "caught": 1
+      },
+      "AGE_CONFLICT": {
+        "planted": 1,
+        "caught": 1
+      },
+      "ALLERGY_DISPENSED": {
+        "planted": 1,
+        "caught": 1
+      },
+      "TRIAGE_DX_CONFLICT": {
+        "planted": 1,
+        "caught": 1
+      },
+      "ORDER_WITHOUT_RESULT": {
+        "planted": 1,
+        "caught": 1
+      },
+      "POLICY_VIOLATION": {
+        "planted": 1,
+        "caught": 1
+      },
+      "NOTE_SEX": {
+        "planted": 1,
+        "caught": 1
+      },
+      "DOSE_AGE": {
+        "planted": 1,
+        "caught": 1
+      },
+      "TIMELINE": {
+        "planted": 1,
+        "caught": 1
+      }
+    },
+    "unexpectedFlags": 0,
+    "unexpected": [],
+    "detail": [
+      {
+        "mrn": "DEMO-000302",
+        "rule": "BLOODGROUP_CONFLICT",
+        "severity": "high",
+        "message": "Two different blood groups are recorded (O+ and A+). Do not transfuse until a new group and crossmatch is done."
+      },
+      {
+        "mrn": "DEMO-000302",
+        "rule": "DX_RX_MISMATCH",
+        "severity": "high",
+        "message": "Soluble insulin is recorded, but no confirmed record of diabetes supports it. KAUR, Gurpreet, a patient with a similar name, has a supporting record."
+      },
+      {
+        "mrn": "DEMO-000302",
+        "rule": "DX_RX_MISMATCH",
+        "severity": "medium",
+        "message": "Enoxaparin is recorded, but no confirmed record of deep vein thrombosis or pulmonary embolism supports it."
+      },
+      {
+        "mrn": "DEMO-000305",
+        "rule": "ALLERGY_DISPENSED",
+        "severity": "high",
+        "message": "Amoxicillin is dispensed, but a confirmed allergy is on file: Penicillin allergy (anaphylaxis 2019)."
+      },
+      {
+        "mrn": "DEMO-000315",
+        "rule": "ORDER_WITHOUT_RESULT",
+        "severity": "low",
+        "message": "Urea, electrolytes and creatinine was ordered 75 hours ago and has no result yet. Check the sample or request did not go to another patient."
+      },
+      {
+        "mrn": "DEMO-000402",
+        "rule": "AGE_CONFLICT",
+        "severity": "medium",
+        "message": "HbA1c result for a newborn."
+      },
+      {
+        "mrn": "DEMO-000503",
+        "rule": "SEX_CONFLICT",
+        "severity": "high",
+        "message": "Records disagree on sex: male (registration, the ward record, an order) and female (a lab result)."
+      },
+      {
+        "mrn": "DEMO-000504",
+        "rule": "TRIAGE_DX_CONFLICT",
+        "severity": "low",
+        "message": "Triage complaint \"Central chest pain, sweating\" does not fit the recorded diagnosis (Fracture of shaft of femur). Check the triage note is for this patient."
+      },
+      {
+        "mrn": "DEMO-001001",
+        "rule": "NOTE_SEX",
+        "severity": "medium",
+        "message": "A clinic note mentions pregnancy, but this patient is recorded as male."
+      },
+      {
+        "mrn": "DEMO-001002",
+        "rule": "DOSE_AGE",
+        "severity": "medium",
+        "message": "Paracetamol syrup 120 mg looks like a child's dose, but this patient is an adult."
+      },
+      {
+        "mrn": "DEMO-001009",
+        "rule": "TIMELINE",
+        "severity": "high",
+        "message": "Lipid profile is dated before this patient was born."
+      },
+      {
+        "mrn": "DEMO-001234",
+        "rule": "POLICY_VIOLATION",
+        "severity": "medium",
+        "message": "A national ID is recorded for a patient under 18. It is probably the parent's or guardian's ID. Record the birth certificate number instead and keep the guardian's ID on the guardian."
+      }
+    ]
+  }
+}

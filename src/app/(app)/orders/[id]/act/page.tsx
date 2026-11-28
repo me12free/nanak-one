@@ -62,7 +62,7 @@ export default async function OrderActPage({ params, searchParams }: { params: P
   }
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-5xl">
       <Link href={order.patient ? `/patients/${order.patient.id}/orders` : "/"} className="mb-2 inline-flex min-h-9 items-center gap-1 rounded-md text-[0.8125rem] text-muted hover:text-text">
         <IconChevronLeft size={16} />
         Orders

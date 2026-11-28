@@ -167,7 +167,7 @@ export function BoardView({ beds, wardName }: { beds: BoardBed[]; wardName: stri
       </section>
 
       <aside aria-label="Name alerts" className="mt-6 xl:mt-0">
-        <div className="card overflow-hidden xl:sticky xl:top-[calc(var(--topbar-h)+20px)]">
+        <div className="card enter-up overflow-hidden xl:sticky xl:top-[calc(var(--topbar-h)+20px)]">
           <div className="panel-head">
             <IconTwoHeads size={15} className="text-alert-edge" />
             <h2 className="flex-1">Name alerts</h2>

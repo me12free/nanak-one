@@ -51,12 +51,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <p role="status" className="mb-2 text-sm text-muted">
             {items.length} {items.length === 1 ? "patient" : "patients"} found. You will check the patient&apos;s identity before the chart opens.
           </p>
-          <ul className="flex flex-col gap-2">
+          <ul className="card divide-y divide-[var(--border)] overflow-hidden">
             {items.map((p) => (
               <li key={p.id}>
                 <Link
                   href={verifyHref(p.id, `/patients/${p.id}`, "search")}
-                  className={`card flex min-h-[72px] items-center gap-3 p-3 transition-colors duration-150 hover:border-line-strong md:p-4 ${p.nameAlert ? "alert-edge border-alert-edge/70 pl-5" : ""}`}
+                  className={`group flex min-h-14 items-center gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-surface-2/60 ${p.nameAlert ? "alert-edge pl-5" : ""}`}
                 >
                   <span className="min-w-0 flex-1">
                     {p.nameAlert && (
@@ -64,13 +64,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                         <NameAlertBadge reason={p.nameAlert.reason} size="sm" />
                       </span>
                     )}
-                    <span className="block truncate font-semibold">{p.displayName}</span>
-                    <span className="tabular block text-sm text-muted">
+                    <span className="block truncate font-medium group-hover:text-primary">{p.displayName}</span>
+                    <span className="tabular block text-[0.75rem] text-muted">
                       {ageLabel(p.ageYears)} {sexShort(p.sex)} | MRN {p.mrn}
                       {p.wardBed ? ` | ${p.wardBed}` : ""}
                     </span>
                   </span>
-                  <IconChevronRight size={20} className="flex-none text-muted" />
+                  <span className="hidden flex-none text-[0.75rem] text-primary sm:inline">Check identity</span>
+                  <IconChevronRight size={16} className="flex-none text-subtle" />
                 </Link>
               </li>
             ))}

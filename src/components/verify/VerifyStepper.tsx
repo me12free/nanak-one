@@ -5,6 +5,7 @@ import type { IdMethod, IdPlan, VerificationOutput, VerificationStep, VerifConte
 import { api } from "@/components/api";
 import { METHOD_LABEL, METHOD_SHORT } from "@/components/patient/flags";
 import { Dialog } from "@/components/ui/Dialog";
+import { PatientConfirmButton, type ConfirmSubject } from "./PatientConfirm";
 import { Banner } from "@/components/ui/Banner";
 import { IconCheck, IconCross, IconDash, IconShield, IconStop, IconCamera, IconUser } from "@/components/icons";
 import { fmtTime } from "@/components/format";
@@ -50,6 +51,7 @@ export function VerifyStepper({
   canOverride,
   hasPhoto,
   continueLabel,
+  confirmSubject,
 }: {
   patientId: string;
   plan: IdPlan;
@@ -60,7 +62,9 @@ export function VerifyStepper({
   canOverride: boolean;
   hasPhoto: boolean;
   continueLabel: string;
+  confirmSubject?: ConfirmSubject;
 }) {
+  const [patientSaid, setPatientSaid] = useState<"yes" | "no" | null>(null);
   const [index, setIndex] = useState(0);
   const [steps, setSteps] = useState<Collected[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: "collect" });
@@ -174,9 +178,15 @@ export function VerifyStepper({
           )}
 
           {phase.kind === "submitting" && (
-            <div className="card flex items-center gap-3 p-5" role="status">
-              <span className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden="true" />
-              Checking the answers
+            <div className="card overflow-hidden" role="status">
+              <div className="h-0.5 overflow-hidden bg-primary-tint" aria-hidden="true">
+                <div className="progress-bar h-full w-1/3 bg-primary" />
+              </div>
+              <div className="flex flex-col gap-2 p-5">
+                <p className="text-[0.875rem] font-medium">Checking the answers</p>
+                <div className="skeleton h-3 w-2/3" aria-hidden="true" />
+                <div className="skeleton h-3 w-1/2" aria-hidden="true" />
+              </div>
             </div>
           )}
 
@@ -195,10 +205,26 @@ export function VerifyStepper({
                   </p>
                 </div>
               </div>
-              <div className="p-5">
-                <a href={doneUrl(phase.out)} className="btn btn-primary btn-block md:w-auto" autoFocus>
-                  {continueLabel}
-                </a>
+              {patientSaid === "no" && (
+                <div role="alert" className="flex items-start gap-3 border-b border-danger/30 bg-danger-bg px-5 py-3 text-danger-text">
+                  <IconCross size={18} className="mt-0.5 flex-none" />
+                  <p className="text-[0.875rem] font-medium">The patient said this is not them. Stop, and start the check again with the wristband or another identifier.</p>
+                </div>
+              )}
+              <div className="flex flex-col gap-2 p-5 sm:flex-row sm:flex-wrap sm:items-center">
+                {patientSaid !== "no" && (
+                  <a href={doneUrl(phase.out)} className="btn btn-primary btn-block sm:w-auto" autoFocus>
+                    {continueLabel}
+                  </a>
+                )}
+                {confirmSubject && phase.out.result !== "overridden" && (
+                  <PatientConfirmButton subject={confirmSubject} verificationId={phase.out.verificationEventId} onAnswer={setPatientSaid} />
+                )}
+                {patientSaid === "yes" && (
+                  <span role="status" className="pill pill-success">
+                    Patient confirmed
+                  </span>
+                )}
               </div>
             </div>
           )}

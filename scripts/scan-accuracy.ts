@@ -2,7 +2,7 @@
  * Wristband decode accuracy under photograph-like conditions.
  * Renders signed wristband codes exactly as issued, applies capture conditions in a real browser
  * (rotation, blur, low light, perspective, glare, damage, low resolution), saves each image as PNG,
- * then decodes the PNG with ZXing and verifies the signature. Usage: tsx scripts/scan-accuracy.ts <outDir> [legacy]
+ * then decodes the PNG with ZXing and verifies the signature. Usage: tsx scripts/scan-accuracy.ts <outDir> [legacy|m4|q4]
  * One frame per image: a live camera retries every frame, so these rates are a floor, not the in-use rate.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -43,7 +43,7 @@ const VARIANTS: Variant[] = [
 async function decodePng(page: Page, file: string): Promise<string | null> {
   // Read the saved PNG back from disk, so the decoder sees exactly the file on record.
   const b64 = readFileSync(file).toString('base64');
-  const { width, height, rgba } = await page.evaluate(async (data) => {
+  const { width, height, lumB64 } = await page.evaluate(async (data) => {
     const img = new Image();
     img.src = `data:image/png;base64,${data}`;
     await img.decode();
@@ -52,10 +52,14 @@ async function decodePng(page: Page, file: string): Promise<string | null> {
     c.height = img.naturalHeight;
     const ctx = c.getContext('2d')!;
     ctx.drawImage(img, 0, 0);
-    return { width: c.width, height: c.height, rgba: Array.from(ctx.getImageData(0, 0, c.width, c.height).data) };
+    const px = ctx.getImageData(0, 0, c.width, c.height).data;
+    const lum = new Uint8Array(c.width * c.height);
+    for (let i = 0; i < lum.length; i++) lum[i] = (px[i * 4] * 299 + px[i * 4 + 1] * 587 + px[i * 4 + 2] * 114) / 1000;
+    let bin = '';
+    for (let i = 0; i < lum.length; i += 0x8000) bin += String.fromCharCode(...lum.subarray(i, i + 0x8000));
+    return { width: c.width, height: c.height, lumB64: btoa(bin) };
   }, b64);
-  const lum = new Uint8ClampedArray(width * height);
-  for (let i = 0; i < lum.length; i++) lum[i] = (rgba[i * 4] * 299 + rgba[i * 4 + 1] * 587 + rgba[i * 4 + 2] * 114) / 1000;
+  const lum = new Uint8ClampedArray(Buffer.from(lumB64, 'base64'));
   const reader = new MultiFormatReader();
   const hints = new Map<DecodeHintType, unknown>([
     [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE]],
@@ -70,7 +74,8 @@ async function decodePng(page: Page, file: string): Promise<string | null> {
 
 async function main() {
   const outDir = path.resolve(process.argv[2] ?? 'scan-captures');
-  const qr = process.argv[3] === 'legacy' ? ({ errorCorrectionLevel: 'M', margin: 1 } as const) : WRISTBAND_QR;
+  const CONFIGS = { legacy: { errorCorrectionLevel: 'M', margin: 1 }, m4: { errorCorrectionLevel: 'M', margin: 4 }, q4: { errorCorrectionLevel: 'Q', margin: 4 } } as const;
+  const qr = CONFIGS[process.argv[3] as keyof typeof CONFIGS] ?? WRISTBAND_QR;
   mkdirSync(outDir, { recursive: true });
   const key = randomBytes(32);
   const bands = Array.from({ length: 10 }, (_, i) => {

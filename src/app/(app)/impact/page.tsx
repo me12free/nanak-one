@@ -15,10 +15,7 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1).replace(/_/g, 
 function Stat({ label, value, note, tone }: { label: string; value: number | string; note?: string; tone?: "danger" | "success" }) {
   return (
     <div className="kpi overflow-hidden">
-      <span
-        aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-[3px] ${tone === "danger" ? "bg-danger" : tone === "success" ? "bg-success" : "bg-primary/70"}`}
-      />
+      {tone && <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-[3px] ${tone === "danger" ? "bg-danger" : "bg-success"}`} />}
       <p className="text-[0.75rem] font-medium text-muted">{label}</p>
       <p className={`kpi-value ${tone === "danger" ? "text-danger" : tone === "success" ? "text-success" : ""}`}>{typeof value === "number" ? nf.format(value) : value}</p>
       {note && <p className="text-[0.75rem] leading-snug text-subtle">{note}</p>}
@@ -33,15 +30,14 @@ function Bars({ rows, label }: { rows: { label: string; value: number; sub?: str
       <figcaption className="sr-only">{label}</figcaption>
       <ul className="flex flex-col gap-2.5">
         {rows.map((r) => (
-          <li key={r.label} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_2.5rem] items-center gap-3 text-[0.8125rem]">
+          <li key={r.label} className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_2.5rem] items-center gap-3 text-[0.8125rem]">
             <span className="min-w-0 truncate">
               {r.label}
               {r.sub && <span className="block text-[0.6875rem] text-subtle">{r.sub}</span>}
             </span>
-            <svg aria-hidden="true" viewBox="0 0 100 8" preserveAspectRatio="none" className="h-2 w-full overflow-visible">
-              <rect x="0" y="0" width="100" height="8" rx="4" fill="var(--surface-3)" />
-              <rect x="0" y="0" width={Math.max(2, (r.value / max) * 100)} height="8" rx="4" fill="var(--primary)" />
-            </svg>
+            <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-surface-3">
+              <span className="block h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} />
+            </span>
             <span className="tabular text-right font-medium">{nf.format(r.value)}</span>
           </li>
         ))}

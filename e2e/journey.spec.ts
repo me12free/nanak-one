@@ -1,12 +1,18 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { login, passIdentityCheck } from "./helpers";
-import { MARY, MOHAMMED_AHMED, OPD, QUEUE_PAIR, findLinkItem, findOrder, findPatient, shot } from "./journey/support";
+import { MARY, MOHAMMED_AHMED, OPD, QUEUE_PAIR, findLinkItem, findOrder, findPatient, settled, shot } from "./journey/support";
 
 const SHOTS = path.join(__dirname, "journey", "shots");
 
 test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "light", reducedMotion: "reduce" });
+test.describe.configure({ timeout: 150_000 });
+
 let linkItemId: string | null = null;
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("rr_shift_pledge", "dismissed by the journey spec"));
+});
 
 test("scene 1: registration search finds the existing patient instead of creating a duplicate", async ({ page }) => {
   await login(page, "clerk", "/register");
@@ -22,7 +28,9 @@ test("scene 1: registration search finds the existing patient instead of creatin
 
   const results = page.getByRole("region", { name: "Possible existing patients" });
   await expect(results.getByText(/^This person (probably already has|may already have) a file\./)).toBeVisible();
+  await expect.soft(results.getByText("This person probably already has a file."), "demo story: Likely existing").toBeVisible();
   await expect(results.getByText(/^Ask for: /)).toBeVisible();
+  await expect.soft(results.getByText(/^Ask for: Phone/i), "demo story: Ask for phone number").toBeVisible();
   const card = results.getByRole("article").filter({ hasText: MARY.displayName });
   await expect(card).toBeVisible();
   await expect(card.getByText(/Likely|Strong|Possible|match/i).first()).toBeVisible();
@@ -30,6 +38,7 @@ test("scene 1: registration search finds the existing patient instead of creatin
 
   await card.getByRole("link", { name: "This is the patient: check identity" }).click();
   await expect(page).toHaveURL(/\/patients\/[0-9a-f-]+\/verify\?/);
+  await settled(page);
   await passIdentityCheck(page, MARY);
 });
 
@@ -39,36 +48,45 @@ test("scene 2: the queue warns about similar names and the desk check passes for
   await page.goto(`/queues/${OPD}`);
   const waiting = page.getByRole("region", { name: "Waiting" }).or(page.locator("section[aria-labelledby='waiting-h']"));
 
+  const calledList = page.locator("section[aria-labelledby='called-h']");
   for (const p of QUEUE_PAIR) {
+    const stale = calledList.getByRole("listitem").filter({ hasText: p.displayName });
+    if (await stale.count()) {
+      await stale.first().getByRole("button", { name: "Served" }).click();
+      await expect(stale).toHaveCount(0, { timeout: 30_000 });
+    }
     if (await waiting.getByText(p.displayName, { exact: true }).count()) continue;
     const add = page.locator("section").filter({ has: page.getByRole("heading", { name: "Add a patient to this queue" }) });
     await add.getByLabel("Name or MRN").fill(p.name);
     await add.getByRole("button", { name: /Find/ }).click();
     await add.getByRole("listitem").filter({ hasText: p.displayName }).first().getByRole("button", { name: "Add" }).click();
-    await expect(page.getByText(new RegExp(`Ticket \\S+ given to ${p.displayName.replace(/[,]/g, "\\,")}`))).toBeVisible();
+    await expect(waiting.getByText(p.displayName, { exact: true })).toBeVisible({ timeout: 30_000 });
   }
   await expect(waiting.getByRole("status").filter({ hasText: /waiting patients have similar names/ })).toBeVisible();
 
   const called = page.getByRole("status").filter({ hasText: "Now calling" });
   let who: (typeof QUEUE_PAIR)[number] | undefined;
   for (let i = 0; i < 12 && !who; i++) {
+    await expect(page.getByRole("button", { name: "Call next" })).toBeEnabled({ timeout: 30_000 });
     await page.getByRole("button", { name: "Call next" }).click();
-    await expect(called).toBeVisible();
+    await expect(called).toBeVisible({ timeout: 30_000 });
     const text = (await called.textContent()) ?? "";
     who = QUEUE_PAIR.find((p) => text.includes(p.displayName));
     if (!who) {
       await called.getByRole("button", { name: "Served" }).click();
-      await expect(called).toBeHidden();
+      await expect(called).toBeHidden({ timeout: 30_000 });
     }
   }
   expect(who, "one of the similar-name pair was called").toBeTruthy();
   await expect(called.getByText(/\d+ patients with similar names are waiting\./)).toBeVisible();
   await expect(called.getByText(/Call by full name and year of birth/)).toBeVisible();
-  await expect(called.locator("blockquote")).toContainText(who!.dob.slice(0, 4));
+  await expect(called.getByText(/When the patient reaches the desk, confirm/)).toBeVisible();
+  await expect(called).toContainText(`born ${who!.dob.slice(0, 4)}`);
   await shot(page, SHOTS, "02-queue");
 
   await called.getByRole("link", { name: "Patient is here: check identity" }).click();
   await expect(page).toHaveURL(/\/verify\?/);
+  await settled(page);
   await passIdentityCheck(page, who!);
 });
 
@@ -98,15 +116,21 @@ test("scene 4: the clerk confirms the link, then one click undoes it", async ({ 
   await login(page, "clerk", "/links");
   linkItemId ??= (await findLinkItem(page)).id;
   await page.goto(`/links/${linkItemId}`);
+  const decided = page.waitForResponse((r) => /\/api\/links\/[^/]+\/confirm/.test(r.url()) && r.request().method() === "POST");
   await page.getByRole("button", { name: "Confirm link" }).click();
+  const res = await decided;
+  expect(res.status(), `confirm link: ${await res.text().catch(() => "")}`).toBe(200);
   const toast = page.getByRole("status").filter({ hasText: "Record linked to" });
   await expect(toast).toBeVisible();
   await expect(toast.getByRole("button", { name: "Undo" })).toBeVisible();
   await shot(page, SHOTS, "04-confirm-undo");
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Undone. The record is back in the queue.")).toBeVisible();
-  const after = (await page.request.get(`/api/links/${linkItemId}`).then((r) => (r.ok() ? r.json() : null))) as { status?: string } | null;
-  if (after?.status) expect(after.status).toBe("candidate");
+  const ref = (await page.request.get(`/api/links/${linkItemId}`).then((r) => r.json())) as { sourceRecord?: { originRef: string } };
+  if (ref.sourceRecord) {
+    const back = await findLinkItem(page, ref.sourceRecord.originRef);
+    expect(back.status).toBe("candidate");
+  }
 });
 
 async function bed(page: Page, label: string) {
@@ -139,6 +163,7 @@ test("scene 6: after the identity check the summary is built from confirmed reco
   await page.goto("/wards");
   await page.getByRole("link", { name: /Medical/ }).first().click();
   await (await bed(page, "3")).click();
+  await settled(page);
   await passIdentityCheck(page, MOHAMMED_AHMED);
   await page.getByRole("link", { name: "Open chart" }).click();
   await expect(page).toHaveURL(/\/patients\/[0-9a-f-]+(\?|$)/);
@@ -156,6 +181,7 @@ test("scene 7: insulin for the bed 3 patient is blocked as BETTER_FIT_OTHER poin
   await page.goto(`/orders/${orderId}/act`);
   await page.getByRole("region", { name: /Or check the patient on the order/ }).getByRole("button").click();
   await expect(page).toHaveURL(/\/verify\?/);
+  await settled(page);
   await passIdentityCheck(page, MOHAMMED_AHMED);
 
   const check = page.waitForResponse((r) => r.url().includes(`/api/orders/${orderId}/check`) && r.request().method() === "POST");

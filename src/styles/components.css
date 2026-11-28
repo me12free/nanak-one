@@ -607,3 +607,18 @@
     transform: none;
   }
 }
+
+@layer components {
+  .progress-bar {
+    animation: rr-progress 900ms var(--ease-out) infinite;
+  }
+}
+
+@keyframes rr-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

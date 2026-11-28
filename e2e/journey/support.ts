@@ -30,7 +30,7 @@ function byName(name: string) {
   return person(r.identity.mrn);
 }
 
-export const MARY = byName("Mary Wanjiku Kamau");
+export const MARY = byName("Mary Wanjiku Njoroge");
 export const MOHAMMED_AHMED = byName("Mohammed Ahmed");
 export const OPD = "OPD-GENERAL";
 export const QUEUE_PAIR = [byName("Mohammed Ali"), byName("Muhammad Ali")].filter((p) => queue.tickets.some((t) => t.servicePoint === OPD && t.mrn === p.mrn));
@@ -66,7 +66,7 @@ export type LinkItem = {
 };
 
 /** The lab result written as a misspelt Mohamed Ahmed; falls back to any open lab suggestion when another tester already decided it. */
-export async function findLinkItem(page: Page): Promise<LinkItem> {
+export async function findLinkItem(page: Page, originRef?: string): Promise<LinkItem> {
   const items: LinkItem[] = [];
   let cursor: string | null = null;
   for (let i = 0; i < 20; i++) {
@@ -78,10 +78,20 @@ export async function findLinkItem(page: Page): Promise<LinkItem> {
     if (!cursor) break;
   }
   const open = items.filter((i) => i.status === "candidate");
+  if (originRef) {
+    const back = open.find((i) => i.sourceRecord.originRef === originRef);
+    expect(back, `record ${originRef} back in the queue`).toBeTruthy();
+    return back!;
+  }
   const pick =
     open.find((i) => /^Moh?am+[ae]d Ahm/i.test(i.sourceRecord.rawName) && i.patient.displayName === "AHMED, Mohamed") ??
     open.find((i) => /ahm/i.test(i.sourceRecord.rawName) && i.sourceRecord.origin === "lab") ??
     open.find((i) => i.sourceRecord.origin === "lab");
   expect(pick, "an open lab suggestion in the review queue").toBeTruthy();
   return pick!;
+}
+
+/** The shared dev server can take well over the default timeout to load a page under parallel testers. */
+export async function settled(page: Page) {
+  await expect(page.getByRole("status").filter({ hasText: /^Loading/ })).toHaveCount(0, { timeout: 45_000 });
 }

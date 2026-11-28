@@ -22,7 +22,8 @@ This document is for the hospital's IT team, clinical leads and data-protection 
 13. [Accuracy and evaluation](#13-accuracy-and-evaluation)
 14. [Integration with the HMIS](#14-integration-with-the-hmis)
 15. [Operations](#15-operations)
-16. [Limitations and roadmap](#16-limitations-and-roadmap)
+16. [Implementation and sustainability](#16-implementation-and-sustainability)
+17. [Limitations and roadmap](#17-limitations-and-roadmap)
 
 ---
 
@@ -52,7 +53,7 @@ Three principles hold everywhere:
 
 | Pillar | What staff see | Where in the code |
 |---|---|---|
-| **Identify** | Same-name alerts on ward boards and queues, a call script for the outpatient queue, an identity check adapted to the patient (newborn, child, adult, older adult, emergency, disability), signed wristband codes | `src/lib/identity`, `src/lib/matching/alerts.ts`, `src/lib/services/queues.ts`, `src/lib/crypto/wristband.ts` |
+| **Identify** | One "Find patient" screen (scan, search or ticket number), same-name alerts on ward boards and queues, a call script and a waiting-room display for the outpatient queue, a patient-confirms step in English and Kiswahili, a start-of-shift pledge, an identity check adapted to the patient (newborn, child, adult, older adult, emergency, disability), signed wristband codes | `src/lib/identity`, `src/lib/matching/alerts.ts`, `src/lib/services/queues.ts`, `src/lib/crypto/wristband.ts` |
 | **Guard** | Before a medicine is given, a sample collected or a scan done, a check that the order fits the patient in front of the nurse; a hard stop when it belongs to someone else | `src/lib/watchdog`, `src/lib/services/orders.ts` |
 | **One record** | Search before creating a new registration, a review queue for records that arrive with a misspelt name, a duplicate-registration queue, a consistency sweep across stages with a one-click, reversible reassign, and a bedside summary built only from confirmed records | `src/lib/matching`, `src/lib/consistency`, `src/lib/services/links.ts`, `src/lib/summary` |
 
@@ -136,9 +137,17 @@ Scanning is a shortcut, never a requirement: every flow also works by search. Th
 |---|---|---|---|
 | Outpatient (most visits) | Queue ticket from registration, or search | The patient says their full name and date of birth and staff type what they hear; staff compare the photo on file. Two checks. | None |
 | Inpatient (ward) | Wristband scan, ward board, or search | Two checks before any medicine, sample or scan | The existing wristband; Nanak One's code on it is signed, so a swapped, reprinted or forged sticker is rejected |
-| Newborn | Mother's wristband or mother's record | Mother's hospital number, plus a parent or guardian confirms | Baby band linked to the mother |
+| Newborn (under 28 days per `policy.json`) | Mother's wristband or mother's record | Mother's hospital number, plus a parent or guardian confirms | Baby band linked to the mother |
 | Child | Guardian, queue ticket or search | The guardian states the child's name and date of birth; birth certificate number if available | None for outpatients |
 | Unidentified emergency | Temporary alias at arrival | What is available (photo, belongings, relatives, a second staff member); an override with a reason is expected and reviewed later | Alias band |
+
+### Find patient
+
+One screen, **Find patient** (`/scan`), offers three ways in: scan a wristband, search by name or MRN (names in another order or spelling are found too), or type the number on an outpatient's ticket slip (roles with `queue.call`). Each one only finds the record; the identity check that follows confirms the person.
+
+### The patient confirms
+
+After the identity check passes, staff can turn the screen to the patient and tap **Ask the patient to confirm**. A large card shows the photo on file (when there is one), the first name and the birth year, and asks "Is this you?" / "Je, huyu ni wewe?" (for a child: "Is this your child?" / "Je, huyu ni mtoto wako?"). Where the device has a voice, the question can be read aloud in English or Kiswahili. If the patient answers no, the screen tells staff to stop and start the check again. This step adds the patient's own confirmation on top of the two checks; it does not replace them, and the answer stays on the device.
 
 The wristband and the queue ticket only **find** the record. Neither counts as an identifier, and a bed number never counts either (`src/lib/identity/policy.json`, `neverCounts`). Staff never read the expected name or date of birth to the patient: the server compares what the patient says with the record.
 
@@ -169,7 +178,7 @@ flowchart TD
 
 | Step | Rule (from `plan.ts`) |
 |---|---|
-| Age band | Under 3 calendar months: newborn. Under 18: child. 18 to 64: adult. 65 and over: older adult. An unknown date of birth uses the adult plan and says so. |
+| Age band | Under 3 calendar months: newborn plan. (The identifier policy in `policy.json` defines its newborn group as under 28 days; the two cut-offs are being aligned.) Under 18: child. 18 to 64: adult. 65 and over: older adult. An unknown date of birth uses the adult plan and says so. |
 | Newborn | Biometrics, photo, spoken name and ID document are excluded with a reason shown to staff. |
 | Child | Spoken name and date of birth excluded under age 7; biometrics excluded for all children. |
 | Flags | `unconscious_or_emergency` switches to photo, ID found in belongings, a relative, and a second staff member, and marks an override as expected. `non_verbal`, `hearing_impairment` and `cognitive_impairment` remove the spoken check and put the guardian first. `visual_impairment` puts spoken checks first. `no_fingerprint` and `no_id` remove those methods. |
@@ -207,6 +216,8 @@ sequenceDiagram
 ```
 
 ![OPD queue call](diagrams/04-seq-opd-queue.svg)
+
+A **waiting-room display** (`/display/{servicePoint}`, for a screen in the waiting area, signed in with a role that holds `queue.call`) shows the ticket being called and the next eight tickets, in English and Kiswahili, refreshed every 10 seconds. It shows **ticket numbers only, never names**, so a waiting room never sees who is being called.
 
 The call script is "full name, born YEAR, ticket A012". Any other ticket waiting at the same service point with a name similarity of 0.80 or more is listed, and a second identifier becomes required (`src/lib/services/queues.ts`). Concurrent callers never get the same ticket (`FOR UPDATE SKIP LOCKED`).
 
@@ -308,7 +319,7 @@ sequenceDiagram
   participant AI as Claude, optional
   SW->>DB: Every 5 minutes and after each import
   SW->>R: Check each patient's confirmed records
-  R-->>SW: Blood group result does not fit<br/>Gurpreet Kaur, 71. Fits Gurpreet Kaur, 34
+  R-->>SW: Insulin on Gurpreet Kaur, 71, with no diabetes.<br/>Gurpreet Kaur, 34, has a supporting record
   SW->>DB: Open flag, once per patient, rule and evidence
   Doc->>DB: Open flags inbox
   opt AI enabled
@@ -321,7 +332,7 @@ sequenceDiagram
 
 ![Consistency sweep and reassign](diagrams/08-seq-sweep-reassign.svg)
 
-Reassign is a correction, not a merge: both steps are recorded, and either can be undone. A registration record can never be moved off its own patient.
+Reassign is a correction, not a merge: both steps are recorded in the audit log, and the new link can be undone like any other confirmed link. A registration record can never be moved off its own patient.
 
 ### 5f. HMIS event hook: allow, warn or hold
 
@@ -855,7 +866,108 @@ With `SEED_DEMO=true` and a `SEED_USER_PASSWORD` of at least 12 characters, the 
 
 ---
 
-## 16. Limitations and roadmap
+## 16. Implementation and sustainability
+
+### Approach
+
+Start small, measure, then scale ward by ward. Nanak One sits beside the HMIS, so a pilot changes no existing system and can be stopped at any time without data migration.
+
+```mermaid
+gantt
+  title Rollout plan, illustrative dates
+  dateFormat YYYY-MM-DD
+  axisFormat %d %b
+  section Prepare
+  Assess current flows            :a1, 2027-01-04, 14d
+  DPIA, policy and rule review    :a2, 2027-01-04, 21d
+  Install on hospital server      :a3, 2027-01-18, 5d
+  Baseline measurement            :a4, 2027-01-11, 14d
+  section Pilot
+  Train pilot staff               :p1, after a2, 5d
+  One ward and one OPD clinic     :p2, after p1, 28d
+  Review results with leads       :p3, after p2, 5d
+  section Scale
+  Second ward                     :s1, after p3, 14d
+  Further wards and clinics       :s2, after s1, 42d
+  section Sustain
+  Monthly upkeep and review       :m1, after p2, 90d
+```
+
+![Rollout plan](diagrams/14-gantt-rollout.svg)
+
+The dates are illustrative; the plan starts when the hospital is ready.
+
+### 1. Assess current flows (2 weeks)
+
+- Walk the patient journey at the pilot ward and clinic: registration, queue, triage, consultation, lab, pharmacy, ward rounds. Note where identity is checked today and where records change hands.
+- Agree which HMIS feeds Nanak One receives (batch export, event hook, or both) and who owns each.
+- Clinical, pharmacy and data-protection leads review the identifier policy (`policy.json`) and the guard's rule set (`kb.ts`), and complete the DPIA.
+
+### 2. Baseline (before go-live)
+
+- Count wrong-patient incidents and near misses from the hospital's existing incident reports for the previous months.
+- Import a historical HMIS extract into Nanak One without giving staff access: the duplicate scan and the consistency sweep then show how many duplicate registrations and misfiled records already exist, with no change to anyone's work.
+- Time a sample of identity checks at the desk and on the ward.
+
+### 3. Pilot: one ward and one OPD clinic, 4 weeks
+
+| Metric | Source | Baseline | After |
+|---|---|---|---|
+| Wrong-patient near misses caught (guard blocks and hard stops, records reassigned to the right patient) | Safety impact page, audit log | Incident reports | Counted live |
+| Identity check completion rate (actions on an order preceded by a passed check of that patient) | Verification events and order actions | Sample audit | Counted live |
+| Duplicate registrations found and decided | Duplicates queue | Historical extract | Counted live |
+| Time per identity check | Verification events | Timed sample | Counted live |
+| Override rate and reasons | Guard runs and verifications | Not applicable | Reviewed weekly |
+| Staff feedback | Short survey at weeks 2 and 4 | Not applicable | Survey |
+
+Go or no-go for scaling is decided with the clinical leads at the end of the pilot, against targets they set during the assessment.
+
+### 4. Train staff
+
+- One **30-minute session per role**, on the real screens with demo data: nurses (find patient, identity check, medication round, flags), doctors (summary, flags, reassign), records clerks (registration search, review queue, duplicates), lab (find patient, sample collection).
+- A role card per person, matching the tasks above.
+- The **start-of-shift pledge** already appears for nurses, doctors and lab staff once per browser session, at the top of their first screen ("I check two identifiers for every patient, every time, before any medicine, sample or scan").
+- In-app first-run tips per role are planned for the pilot.
+
+### 5. Scale ward by ward
+
+Add one ward or clinic at a time, about two weeks each, after the previous one is stable. Each step repeats the short training and adds its service point and ward board. No step needs new hardware.
+
+### Hosting and operation
+
+| Item | Plan |
+|---|---|
+| Where | The hospital's existing server, or one small virtual machine. Two containers, PostgreSQL and the app. Sizing is to be confirmed during the pilot. |
+| Network | Runs entirely on the hospital LAN behind the hospital's TLS reverse proxy. No internet connection is needed unless the optional Claude features are enabled. |
+| Backups | Nightly encrypted database dump kept off the server, `.env` stored separately, a restore test each month (section 15). |
+| System owner | A named person in hospital IT owns the installation, backups, updates and accounts, with a named clinical lead who owns the identifier policy and the guard's rule set. |
+
+### Upkeep effort per month (estimate)
+
+| Task | Who | Effort |
+|---|---|---|
+| Check backups, run a restore test, apply updates | IT system owner | 2 to 4 hours |
+| Accounts: joiners and leavers | Admin | Under 1 hour |
+| Review overrides and open flags | Clinical lead | 1 to 2 hours |
+| Work the review and duplicate queues | Records clerks | Part of daily work; depends on volume |
+| Review the rule set and identifier policy | Clinical and pharmacy leads | Quarterly, about 2 hours |
+
+### Running cost
+
+There is no licence fee, and hosting runs on hardware the hospital already has. **The only running cost is the optional Claude calls**, and only when the hospital enables them.
+
+Estimate per 1,000 AI bedside summaries with `claude-haiku-5-5`, at USD 0.10 per million input tokens and USD 0.50 per million output tokens (Anthropic's published rate at the time of writing; **check current pricing** before budgeting):
+
+| Assumption per summary | Input tokens | Output tokens | Cost per 1,000 summaries |
+|---|---|---|---|
+| Small chart | 2,000 | 500 | about USD 0.45 |
+| Large chart | 6,000 | 2,000 | about USD 1.60 |
+
+Output tokens include the model's reasoning. Flag explanations and case reviews are of a similar size. The app logs input and output token counts for every call (never the content), so the hospital can compute its actual cost from the logs.
+
+---
+
+## 17. Limitations and roadmap
 
 **Limitations in this release**
 

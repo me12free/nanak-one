@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Role } from '../src/lib/contracts';
+import type { ConfirmIdentifier, Role } from '../src/lib/contracts';
 import { SeedExtras } from '../src/lib/contracts';
 import { checkEnvOrExit } from '../src/lib/env';
 import { closeDb, db } from '../src/lib/db/client';
-import { encrypt, randomToken, sealIdentifier, sha256 } from '../src/lib/crypto';
+import { decrypt, encrypt, randomToken, sealIdentifier, sha256 } from '../src/lib/crypto';
 import { hashPassword } from '../src/lib/auth/password';
 import type { Session } from '../src/lib/auth/types';
 import { writeAudit } from '../src/lib/audit';
@@ -213,7 +213,23 @@ async function main() {
                 ${sql.json(e.features as unknown as Parameters<typeof sql.json>[0])}, ${sql.array(e.conflicts as string[])}, 'm1', 'manual', ${clerk.id})
         RETURNING id, version`;
     }
-    await confirmLink(session, link.id, { expectedVersion: link.version, reason: 'Seed history' });
+    // Seeded history models a clerk who read two identifiers off the record, which name-alert patients require.
+    const [onFile] = await sql<{ mrn: string; dob: string | null; dob_precision: string; phone_enc: Buffer | null; national_id_enc: Buffer | null }[]>`
+      SELECT mrn, dob::text AS dob, dob_precision, phone_enc, national_id_enc FROM patients WHERE id = ${patientId}`;
+    const second: ConfirmIdentifier | null =
+      onFile.dob && onFile.dob_precision === 'day'
+        ? { kind: 'dob', value: onFile.dob }
+        : onFile.phone_enc
+          ? { kind: 'phone_last4', value: decrypt(onFile.phone_enc, 'phone').toString('utf8').slice(-4) }
+          : onFile.national_id_enc
+            ? { kind: 'national_id', value: decrypt(onFile.national_id_enc, 'national_id').toString('utf8') }
+            : null;
+    const mrnLast4: ConfirmIdentifier = { kind: 'mrn_last4', value: onFile.mrn.slice(-4) };
+    await confirmLink(session, link.id, {
+      expectedVersion: link.version,
+      reason: second ? 'Seed history' : 'Seed history, temporary MRN only',
+      identifiers: second ? [mrnLast4, second] : [mrnLast4],
+    });
     await sql.begin((tx) => attachOrderPatient(tx, rec.id));
     counts.confirmed += 1;
   }

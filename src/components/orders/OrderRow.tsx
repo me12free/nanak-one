@@ -8,15 +8,15 @@ export function OrderRow({ order, canAct, now }: { order: OrderListItem; canAct:
   const Icon = order.kind === "medication" ? IconPill : order.kind === "lab" ? IconFlask : IconImage;
   const overdue = order.dueAt ? new Date(order.dueAt).getTime() < now.getTime() : false;
   return (
-    <li className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center md:p-4">
+    <li className="flex flex-col gap-3 px-4 py-3 transition-colors duration-150 hover:bg-surface-2/50 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 gap-3">
-        <span className="grid size-10 flex-none place-items-center rounded-lg bg-primary-tint text-primary" aria-hidden="true">
-          <Icon size={20} />
+        <span className="grid size-9 flex-none place-items-center rounded-md bg-primary-tint text-primary" aria-hidden="true">
+          <Icon size={17} />
         </span>
         <div className="min-w-0">
-          <p className="text-sm text-muted">{KIND_LABEL[order.kind]}</p>
-          <p className="font-semibold leading-snug">{orderLine(order)}</p>
-          <p className="tabular mt-0.5 text-sm text-muted">
+          <p className="eyebrow">{KIND_LABEL[order.kind]}</p>
+          <p className="font-medium leading-snug">{orderLine(order)}</p>
+          <p className="tabular mt-0.5 text-[0.75rem] text-muted">
             {order.dueAt ? (
               <>
                 Due {fmtDateTime(order.dueAt)}{" "}
@@ -35,7 +35,7 @@ export function OrderRow({ order, canAct, now }: { order: OrderListItem; canAct:
         </div>
       </div>
       {canAct && !order.identityUnresolved && order.status === "active" && (
-        <Link href={`/orders/${order.id}/act`} className="btn btn-primary sm:min-w-[8.5rem]">
+        <Link href={`/orders/${order.id}/act`} className="btn btn-primary sm:min-w-[7rem]">
           {KIND_VERB[order.kind]}
         </Link>
       )}

@@ -26,8 +26,10 @@ import { writeAudit } from '@/lib/audit';
 import { assertCan } from '@/lib/rbac/guard';
 import { HttpError } from '@/lib/http/errors';
 import { explainPair } from '@/lib/matching';
-import { displayName, getMatchContext, isoReq, iso, maskedNationalId, maskedPhone, maskedSha, notFound } from './_shared';
+import { displayName, getMatchContext, isoReq, iso, maskedNationalId, maskedPhone, maskedSha, notFound, patientAlert } from './_shared';
 import { attachOrderPatient, matchSourceRecords, patientIdentity, recordIdentity } from './matching';
+import { checkConfirmIdentifiers } from './linkIdentifiers';
+import { blindIndex, decrypt } from '@/lib/crypto';
 
 const PAGE = 25;
 
@@ -259,6 +261,55 @@ async function lockLink(tx: Tx, linkId: string, expectedVersion: number, from: L
 
 const actorOf = (s: Session) => ({ userId: s.userId, role: s.role, requestId: s.requestId });
 
+/**
+ * Server-side two-identifier check (C10). Required when the patient shares a name alert on their ward, and enforced
+ * whenever identifiers are sent; the screen's own comparison is never enough on its own.
+ */
+async function assertConfirmIdentifiers(tx: Tx, s: Session, l: Locked, input: ConfirmLinkInput): Promise<void> {
+  const alert = await patientAlert(tx, l.patient_id);
+  if (!alert && !input.identifiers) return;
+  if (!input.identifiers) {
+    throw new HttpError(428, 'identity_check_required', 'This patient has a name alert. Enter two identifiers read from the incoming record.', {
+      linkId: l.id,
+      reason: 'name_alert',
+      identifiers: 2,
+    });
+  }
+  const [p] = await tx<{ dob: string | null; dob_precision: string; mrn: string; phone_enc: Buffer | null; national_id_bidx: Buffer | null }[]>`
+    SELECT dob::text AS dob, dob_precision, mrn, phone_enc, national_id_bidx FROM patients WHERE id = ${l.patient_id}`;
+  const onFile = {
+    dob: p.dob_precision === 'day' ? p.dob : null,
+    mrn: p.mrn,
+    phone: p.phone_enc ? decrypt(p.phone_enc, 'phone').toString('utf8') : null,
+    nationalIdBidx: p.national_id_bidx,
+  };
+  const result = checkConfirmIdentifiers(onFile, input.identifiers, (raw) => blindIndex('national_id', raw));
+  if (result.ok && input.identifiers.length === 1 && (input.reason?.trim().length ?? 0) < 10) {
+    throw new HttpError(422, 'override_reason_required', 'Only one identifier is on file for this patient. Write why you are sure (at least 10 characters).');
+  }
+  if (result.ok) return;
+  // The refusal is recorded on its own connection: the surrounding transaction is about to roll back.
+  await db().begin((atx) =>
+    writeAudit(atx, {
+      actor: actorOf(s),
+      action: 'link.confirm_refused',
+      entityType: 'record_link',
+      entityId: l.id,
+      patientId: l.patient_id,
+      details: { sourceRecordId: l.source_record_id, reason: result.reason, kinds: input.identifiers!.map((i) => i.kind) },
+    }),
+  );
+  throw new HttpError(
+    422,
+    'verification_mismatch',
+    result.reason === 'mismatch'
+      ? 'The identifiers do not match this patient. Do not link this record.'
+      : result.reason === 'too_few'
+        ? 'This patient has a name alert. Enter two identifiers read from the incoming record.'
+        : 'One of these identifiers is not on file for this patient. Use another identifier.',
+  );
+}
+
 /** A human confirms. Nothing in the system confirms a link on its own (I1). */
 export async function confirmLink(s: Session, linkId: string, input: ConfirmLinkInput): Promise<LinkItem> {
   assertCan(s, 'link.decide');
@@ -266,6 +317,7 @@ export async function confirmLink(s: Session, linkId: string, input: ConfirmLink
   try {
     await sql.begin(async (tx) => {
       const l = await lockLink(tx, linkId, input.expectedVersion, 'candidate');
+      await assertConfirmIdentifiers(tx, s, l, input);
       await tx`
         UPDATE record_links SET status = 'confirmed', decided_by = ${s.userId}, decided_at = now(),
           decision_reason = ${input.reason || null}, version = version + 1

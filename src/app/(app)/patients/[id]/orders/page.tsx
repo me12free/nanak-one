@@ -33,7 +33,7 @@ export default async function PatientOrdersPage({ params, searchParams }: { para
       {orders.data.length === 0 ? (
         <EmptyState title="No orders due for this patient." />
       ) : (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="card divide-y divide-[var(--border)] overflow-hidden">
           {orders.data.map((o) => (
             <OrderRow key={o.id} order={o} now={now} canAct={can(session.role, orderActPermission(o.kind))} />
           ))}

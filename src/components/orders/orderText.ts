@@ -30,5 +30,6 @@ export const RULE_TITLE: Record<string, string> = {
 };
 
 export function orderLine(o: { display: string; dose: string | null; route: string | null; frequency: string | null }): string {
-  return [o.display, o.dose, o.route, o.frequency].filter(Boolean).join(", ");
+  const dose = o.dose && !o.display.toLowerCase().includes(o.dose.toLowerCase()) ? o.dose : null;
+  return [o.display, dose, o.route, o.frequency].filter(Boolean).join(", ");
 }

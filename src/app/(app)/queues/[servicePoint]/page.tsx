@@ -22,6 +22,11 @@ export default async function QueuePage({ params }: { params: Promise<{ serviceP
       <PageHeader
         title={servicePointName(sp)}
         crumbs={[{ label: "Front desk" }, { label: "Call patients", href: "/queues" }, { label: sp }]}
+        actions={
+          <a href={`/display/${sp}`} target="_blank" rel="noopener" className="btn btn-secondary btn-sm">
+            Open waiting room display
+          </a>
+        }
         meta={
           <>
             <span className="font-mono text-[0.75rem]">{sp}</span>
@@ -29,7 +34,7 @@ export default async function QueuePage({ params }: { params: Promise<{ serviceP
           </>
         }
       />
-      <QueueCaller view={res.data} canVerify={can(session.role, "identity.verify")} />
+      <QueueCaller view={res.data} canVerify={can(session.role, "identity.verify")} pointName={servicePointName(sp)} />
     </>
   );
 }

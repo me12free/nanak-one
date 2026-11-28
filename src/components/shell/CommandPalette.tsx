@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { PatientSearchItem } from "@/lib/contracts";
 import { api } from "@/components/api";
 import { NameAlertBadge } from "@/components/patient/NameAlertBadge";
@@ -131,7 +132,8 @@ export function CommandPalette({ items, canSearch }: { items: NavItem[]; canSear
           <kbd className="kbd">K</kbd>
         </span>
       </button>
-      {open && (
+      {open &&
+        createPortal(
         <div className="fixed inset-0 z-[70] flex items-start justify-center px-3 pt-[12vh]">
           <div aria-hidden="true" className="enter-fade absolute inset-0 bg-[var(--overlay)]" onClick={close} />
           <div
@@ -173,7 +175,7 @@ export function CommandPalette({ items, canSearch }: { items: NavItem[]; canSear
                 placeholder={canSearch ? "Name, MRN or bed, or a page" : "Page name"}
                 autoComplete="off"
                 spellCheck={false}
-                className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-subtle"
+                className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-subtle focus-visible:shadow-none"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
@@ -212,8 +214,9 @@ export function CommandPalette({ items, canSearch }: { items: NavItem[]; canSear
               </span>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }

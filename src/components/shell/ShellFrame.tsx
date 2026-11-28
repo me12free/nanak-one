@@ -8,6 +8,7 @@ import { IconClose, IconList } from "@/components/icons";
 import { BrandMark } from "./BrandMark";
 import { CommandPalette } from "./CommandPalette";
 import { NavList, Sidebar } from "./Sidebar";
+import { ShiftPledge } from "./ShiftPledge";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
 import { WardSwitcher } from "./WardSwitcher";
@@ -100,6 +101,7 @@ export function ShellFrame({
               <span className="demo-mark">Synthetic demo data</span>
             </p>
           )}
+          <ShiftPledge role={role} />
           <div key={pathname} className="page-enter">
             {children}
           </div>

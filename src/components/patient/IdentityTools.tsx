@@ -167,7 +167,7 @@ function PhotoCard({ patientId, hasPhoto, bedLabel, canCapture }: { patientId: s
       <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
         <PatientPhoto key={version} patientId={patientId} hasPhoto={hasPhoto || version > 0} bedLabel={bedLabel} size={120} alt="Photo on file" />
         <div className="min-w-0 flex-1 text-[0.9375rem]">
-          <p className="text-muted">Used by staff to compare faces during identity checks. Stored encrypted.</p>
+          <p className="text-muted">Staff compare this photo with the patient in front of them during identity checks. The system does not recognise faces.</p>
           {canCapture && (
             <div className="mt-3 flex flex-col gap-3">
               <label htmlFor={id} className="btn btn-secondary w-fit cursor-pointer">

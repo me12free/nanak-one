@@ -393,7 +393,21 @@ export const LinkDetail = LinkItem.extend({
 });
 export type LinkDetail = z.infer<typeof LinkDetail>;
 
-export const ConfirmLinkInput = z.object({ expectedVersion: z.number().int().min(1), reason: Reason(0, 200).optional() }).strict();
+export const CONFIRM_IDENTIFIER_KINDS = ['dob', 'mrn_last4', 'phone_last4', 'national_id'] as const;
+export const ConfirmIdentifier = z.object({ kind: z.enum(CONFIRM_IDENTIFIER_KINDS), value: z.string().trim().min(1).max(32) }).strict();
+export type ConfirmIdentifier = z.infer<typeof ConfirmIdentifier>;
+/**
+ * Identifiers the clerk read from the incoming record, all different. Required when the patient is in a name-alert
+ * group: two, or one plus a reason when the patient has only one identifier on file (an unidentified patient).
+ */
+export const ConfirmIdentifiers = z
+  .array(ConfirmIdentifier)
+  .min(1)
+  .max(2)
+  .refine((a) => new Set(a.map((i) => i.kind)).size === a.length, { message: 'Use different identifiers.' });
+export const ConfirmLinkInput = z
+  .object({ expectedVersion: z.number().int().min(1), reason: Reason(0, 200).optional(), identifiers: ConfirmIdentifiers.optional() })
+  .strict();
 export type ConfirmLinkInput = z.infer<typeof ConfirmLinkInput>;
 export const RejectLinkInput = z.object({ expectedVersion: z.number().int().min(1), reason: Reason(3, 200) }).strict();
 export type RejectLinkInput = z.infer<typeof RejectLinkInput>;
@@ -506,6 +520,15 @@ export const VerificationInput = z
   })
   .strict();
 export type VerificationInput = z.infer<typeof VerificationInput>;
+
+/** Shown to the patient only after a passed check, so the expected answers never reach the browser before it. */
+export const ConfirmCardOutput = z.object({ firstName: z.string(), birthYear: z.string().nullable(), photoUrl: z.string().nullable(), isMinor: z.boolean() });
+export type ConfirmCardOutput = z.infer<typeof ConfirmCardOutput>;
+export const PatientConfirmInput = z.object({ answer: z.enum(['yes', 'no']) }).strict();
+export type PatientConfirmInput = z.infer<typeof PatientConfirmInput>;
+export const PatientConfirmOutput = z.object({ verificationId: z.string(), answer: z.enum(['yes', 'no']), verificationValid: z.boolean(), flagId: z.string().nullable() });
+export type PatientConfirmOutput = z.infer<typeof PatientConfirmOutput>;
+export const VerificationParams = z.object({ id: Uuid, vid: Uuid });
 
 export const VerificationOutput = z.object({
   verificationEventId: z.string(),

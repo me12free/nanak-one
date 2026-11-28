@@ -34,7 +34,7 @@ export function UsersAdmin({ users, selfId }: { users: UserSummary[]; selfId: st
                   <span className="font-mono">{u.username}</span>
                 </p>
               </div>
-              <span className="pill pill-neutral w-fit">{ROLE_LABEL[u.role] ?? u.role}</span>
+              <span className="sm:w-40"><span className="pill pill-neutral">{ROLE_LABEL[u.role] ?? u.role}</span></span>
               <p className="flex flex-wrap gap-1.5 sm:w-56 sm:justify-end">
                 {u.active && !locked && <span className="pill pill-success">Active</span>}
                 {!u.active && <span className="pill pill-neutral">Inactive</span>}

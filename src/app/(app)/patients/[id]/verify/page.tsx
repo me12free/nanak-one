@@ -67,6 +67,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
           canOverride={can(session.role, "identity.override")}
           hasPhoto={patient.data.hasPhoto}
           continueLabel={CONTINUE[context]}
+          confirmSubject={{ patientId: id }}
         />
       </div>
     </div>

@@ -1,8 +1,9 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const WRISTBAND_PREFIX = 'NO1';
-// A four-module quiet zone is what the QR standard requires; Q correction survives scratches and tears on a worn band.
-export const WRISTBAND_QR = { errorCorrectionLevel: 'Q', margin: 4 } as const;
+// Chosen by measurement (scripts/scan-accuracy.ts): at a fixed print size, larger modules beat a wider built-in margin
+// or higher correction. The printed label must still leave light space around the code.
+export const WRISTBAND_QR = { errorCorrectionLevel: 'M', margin: 1 } as const;
 const MRN_RE = /^[A-Z0-9-]{3,32}$/;
 const MAC_RE = /^[A-Za-z0-9_-]{43}$/;
 export const WRISTBAND_PAYLOAD_RE = /^NO1\.[A-Z0-9-]{3,32}\.[A-Za-z0-9_-]{43}$/;

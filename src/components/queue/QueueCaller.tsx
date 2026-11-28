@@ -10,7 +10,12 @@ import { PatientPhoto } from "@/components/patient/PatientPhoto";
 import { fmtRelative } from "@/components/format";
 import { IconAlertTriangle, IconQueue, IconSearch, IconShield } from "@/components/icons";
 
-export function QueueCaller({ view, canVerify }: { view: QueueView; canVerify: boolean }) {
+function firstName(displayName: string): string {
+  const given = displayName.split(",")[1]?.trim() ?? displayName;
+  return given.split(/\s+/)[0] ?? given;
+}
+
+export function QueueCaller({ view, canVerify, pointName }: { view: QueueView; canVerify: boolean; pointName?: string }) {
   const router = useRouter();
   const toast = useToast();
   const [call, setCall] = useState<CallNextOutput | null>(null);
@@ -116,23 +121,34 @@ export function QueueCaller({ view, canVerify }: { view: QueueView; canVerify: b
             )}
             <div className="p-5">
               <div className="flex items-start justify-between gap-4">
-                <div>
+                <div className="min-w-0">
                   <p className="eyebrow">Now calling</p>
                   <p className="tabular mt-1 font-heading text-5xl font-bold leading-none md:text-6xl">{current.ticketLabel || current.ticketNo}</p>
+                  <p className="mt-3 text-[1.125rem] font-medium leading-snug">
+                    Announce: &ldquo;Ticket {current.ticketLabel || current.ticketNo}, {pointName ?? sp}&rdquo;
+                  </p>
+                  <p className="text-[0.875rem] text-muted">
+                    Kiswahili: &ldquo;Tiketi {current.ticketLabel || current.ticketNo}, {pointName ?? sp}&rdquo;
+                  </p>
                 </div>
-                <div className="flex flex-col items-center gap-1">
+                <div className="flex flex-none flex-col items-center gap-1">
                   <PatientPhoto patientId={current.patient.id} hasPhoto bedLabel={current.ticketLabel} size={72} alt={`Photo on file for ${current.patient.displayName}`} />
                   <span className="text-[0.6875rem] text-subtle">Photo on file</span>
                 </div>
               </div>
-              <p className="mt-3 text-2xl font-bold leading-tight md:text-3xl">{current.patient.displayName}</p>
-              <p className="tabular mt-1 text-lg text-muted">
-                Born {current.patient.birthYear ?? "year not known"} | MRN ..{current.patient.mrnTail}
-              </p>
+              <div className="mt-4 rounded-md border border-line bg-surface-2/60 px-3 py-2.5">
+                <p className="eyebrow">For staff only, at the desk</p>
+                <p className="mt-1 text-[1rem]">
+                  <span className="font-semibold">{firstName(current.patient.displayName)}</span>, born{" "}
+                  <span className="tabular font-semibold">{current.patient.birthYear ?? "year not known"}</span>
+                  <span className="text-muted"> / full record: {current.patient.displayName}, MRN ..{current.patient.mrnTail}</span>
+                </p>
+              </div>
               {call.callScript && (
-                <blockquote className="mt-4 rounded-lg border-l-4 border-primary bg-primary-tint px-4 py-3 text-xl font-semibold leading-snug md:text-2xl">
-                  &ldquo;{call.callScript}&rdquo;
-                </blockquote>
+                <div className="mt-3 rounded-md border-l-[3px] border-primary bg-primary-tint px-3 py-2.5">
+                  <p className="eyebrow">When the patient reaches the desk, confirm</p>
+                  <p className="mt-1 text-[1rem] font-medium leading-snug">{call.callScript.replace(/^Call:\s*/i, "")}</p>
+                </div>
               )}
               <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 {canVerify && (
@@ -167,7 +183,7 @@ export function QueueCaller({ view, canVerify }: { view: QueueView; canVerify: b
             <div>
               <p className="font-medium">No one is being called.</p>
               <p className="mt-1 text-[0.8125rem] text-muted">
-                Press Call next. You will see the ticket, the full name to call and a short script. When names on the list sound alike, the script adds the year of birth.
+                Press Call next. Announce the ticket number and room; the patient&apos;s first name and year of birth are shown to you only, to confirm at the desk.
               </p>
               {similarCount > 0 && (
                 <p className="mt-2 inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-alert-text">
@@ -221,7 +237,7 @@ export function QueueCaller({ view, canVerify }: { view: QueueView; canVerify: b
           {similarCount > 0 && (
             <p role="status" className="flex items-center gap-2 border-b border-alert-edge/30 bg-alert-bg px-4 py-2 text-[0.8125rem] font-medium text-alert-text">
               <IconAlertTriangle size={14} className="flex-none" />
-              {similarCount} waiting patients have similar names. Call by full name and year of birth.
+              {similarCount} waiting patients have similar names. Call by ticket number, then confirm name and year of birth at the desk.
             </p>
           )}
           {view.waiting.length === 0 ? (

@@ -31,7 +31,7 @@
     "@zxing/browser": "^0.2.1",
     "double-metaphone": "^2.0.1",
     "drizzle-orm": "^0.45.4",
-    "next": "15.5",
+    "next": "16.4",
     "postgres": "^3.4.9",
     "qrcode": "^1.5.4",
     "react": "19.1.0",

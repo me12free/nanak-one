@@ -22,15 +22,11 @@ export interface AgeInfo {
 
 const DAY_MS = 86_400_000;
 
-function addMonthsUtc(y: number, m: number, d: number, months: number): number {
-  const total = m - 1 + months;
-  const ny = y + Math.floor(total / 12);
-  const nm = ((total % 12) + 12) % 12;
-  const last = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
-  return Date.UTC(ny, nm, Math.min(d, last));
-}
+/** The newborn cut-off comes from the identifier policy (policy.json), so plans and policy groups always agree. */
+const NEWBORN_MAX_DAYS = POLICY.groups.newborn.match.maxAgeDays ?? 27;
+const ADOLESCENT_MIN_YEARS = POLICY.groups.adolescent.match.minAgeYears ?? 12;
 
-/** Neonate under 3 calendar months, child under 18, adult 18 to 64, elderly 65 and over. Unknown DOB counts as adult. */
+/** Newborn up to the policy cut-off (band neonate_lt_3m), child under 18, adult 18 to 64, elderly 65 and over. Unknown DOB counts as adult. */
 export function ageBandFor(dob: string | null | undefined, precision: DobPrecision | undefined, now: Date): AgeInfo {
   const p = dobParts(dob, precision);
   if (!p) return { ageBand: 'adult', ageYears: null, ageDays: null, ageUnknown: true };
@@ -41,7 +37,7 @@ export function ageBandFor(dob: string | null | undefined, precision: DobPrecisi
   if (now.getUTCMonth() + 1 < p.m || (now.getUTCMonth() + 1 === p.m && now.getUTCDate() < p.d)) ageYears -= 1;
   ageYears = Math.max(0, ageYears);
   let ageBand: AgeBand;
-  if (nowMs < addMonthsUtc(p.y, p.m, p.d, 3)) ageBand = 'neonate_lt_3m';
+  if (ageDays <= NEWBORN_MAX_DAYS) ageBand = 'neonate_lt_3m';
   else if (ageYears < 18) ageBand = 'child';
   else if (ageYears < 65) ageBand = 'adult';
   else ageBand = 'elderly';
@@ -56,7 +52,7 @@ const WHY: Record<IdMethod, string> = {
   guardian_confirms: "Ask the parent or guardian to say the patient's name and date of birth, and their own name.",
   photo_compare: 'Compare the photo on file with the person in front of you.',
   second_staff_attest: 'A second staff member who knows the patient confirms with their own sign-in.',
-  biometric: 'Use the biometric reader.',
+  biometric: 'Use the certified biometric reader.',
 };
 
 const SPOKEN: IdMethod[] = ['patient_states_name_dob', 'phone_stated', 'guardian_confirms'];
@@ -64,6 +60,7 @@ const SPOKEN: IdMethod[] = ['patient_states_name_dob', 'phone_stated', 'guardian
 interface Draft {
   methods: IdMethod[];
   excluded: ExcludedMethod[];
+  unavailable: IdMethod[];
   notes: string[];
 }
 
@@ -73,20 +70,25 @@ function exclude(d: Draft, method: IdMethod, reason: string): void {
 }
 
 function base(profile: IdProfile): Draft {
-  const d: Draft = { methods: [], excluded: [], notes: [] };
+  const d: Draft = { methods: [], excluded: [], unavailable: [], notes: [] };
   switch (profile.ageBand) {
     case 'neonate_lt_3m':
       d.methods = [...POLICY.planMethods.neonate_lt_3m];
-      exclude(d, 'biometric', 'Fingerprints and other biometrics are not usable for babies under 3 months.');
+      exclude(d, 'biometric', 'Fingerprints and other biometrics are not usable for newborns.');
       exclude(d, 'photo_compare', "A newborn's face changes quickly, so a photo is not a reliable check.");
       exclude(d, 'patient_states_name_dob', 'A baby cannot state their own name.');
-      exclude(d, 'id_document', 'Babies under 3 months usually have no identity document yet.');
+      exclude(d, 'id_document', 'Newborns usually have no identity document yet.');
       d.notes.push('Newborn: confirm through the mother or guardian.');
       break;
     case 'child':
       d.methods = [...POLICY.planMethods.child];
       if (profile.ageYears === null || profile.ageYears < 7)
         exclude(d, 'patient_states_name_dob', 'Children under 7 cannot reliably state their own name and date of birth.');
+      if (profile.ageYears !== null && profile.ageYears >= ADOLESCENT_MIN_YEARS) {
+        const first: IdMethod[] = ['patient_states_name_dob', 'guardian_confirms'];
+        d.methods = [...first.filter((m) => d.methods.includes(m)), ...d.methods.filter((m) => !first.includes(m))];
+        d.notes.push('Adolescent: the patient states their own name and date of birth first; the parent or guardian confirms second.');
+      }
       exclude(d, 'biometric', 'Biometrics are not used to identify children.');
       d.notes.push('Child: children swap and lose wristband stickers, so never rely on the wristband alone.');
       break;
@@ -130,6 +132,8 @@ function applyFlags(d: Draft, profile: IdProfile): void {
   }
 
   if (has('no_id')) exclude(d, 'id_document', 'The patient has no identity document with them.');
+
+  if (has('no_documents')) d.notes.push('No Kenyan documents: use the refugee, alien or passport number. Never ask for a Kenyan national ID.');
 }
 
 function applyMissingData(d: Draft, profile: IdProfile): void {
@@ -138,19 +142,33 @@ function applyMissingData(d: Draft, profile: IdProfile): void {
     ['phone_stated', profile.has.phone, 'No phone number on file.'],
     ['mother_mrn', profile.has.motherLinked, 'No mother linked to this record.'],
     ['guardian_confirms', profile.has.guardian, 'No parent or guardian recorded.'],
-    ['id_document', profile.has.nationalId, 'No ID document number on file.'],
-    ['biometric', profile.has.biometric, 'No biometric reader is connected.'],
+    ['id_document', profile.has.nationalId, minor(profile) ? 'No birth certificate or birth notification number on file.' : 'No ID document number on file.'],
   ];
   for (const [method, available, reason] of missing) {
     if (!available && d.methods.includes(method)) exclude(d, method, reason);
   }
+  // Shown as a step so the stance is visible: no certified engine, so no biometric check is offered (D30).
+  if (!profile.has.biometric && d.methods.includes('biometric')) {
+    d.methods = d.methods.filter((m) => m !== 'biometric');
+    d.unavailable.push('biometric');
+  }
 }
+
+function minor(profile: IdProfile): boolean {
+  return profile.ageBand === 'neonate_lt_3m' || profile.ageBand === 'child';
+}
+
+const UNAVAILABLE_WHY: Partial<Record<IdMethod, string>> = {
+  biometric: 'Not available on this system: no certified biometric engine is connected. Compare the photo on file instead.',
+};
 
 function adaptWhy(method: IdMethod, profile: IdProfile): string {
   if (method === 'phone_stated' && (profile.ageBand === 'neonate_lt_3m' || profile.ageBand === 'child'))
     return 'Ask the parent or guardian for the phone number on file. Type what you hear.';
-  if (method === 'id_document' && profile.ageBand === 'child')
-    return 'Type the birth certificate number the parent or guardian has with them.';
+  if (method === 'id_document' && minor(profile))
+    return 'Type the birth certificate or birth notification number the parent or guardian has with them. Only these two documents count for a child.';
+  if (method === 'id_document' && profile.flags.includes('no_documents'))
+    return "Type the refugee, alien or passport number from the patient's document.";
   if (method === 'id_document' && profile.flags.includes('unconscious_or_emergency'))
     return "Type the number from any ID document found in the patient's belongings.";
   if (method === 'guardian_confirms' && profile.flags.includes('unconscious_or_emergency'))
@@ -187,6 +205,7 @@ export function idPlan(profile: IdProfile, context: VerifContext): IdPlan {
     requiredPasses,
     methods,
     excluded: d.excluded,
+    unavailable: d.unavailable.map((method) => ({ method, why: UNAVAILABLE_WHY[method] ?? 'Not available on this system.' })),
     enoughMethods,
     overrideExpected: emergency,
     overrideAllowed: true,

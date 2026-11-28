@@ -51,6 +51,7 @@ export const IdPlan = z.object({
   context: VerifContext,
   requiredPasses: z.union([z.literal(1), z.literal(2)]),
   methods: z.array(z.object({ method: IdMethod, why: z.string() })),
+  unavailable: z.array(z.object({ method: IdMethod, why: z.string() })),
   excluded: z.array(z.object({ method: IdMethod, reason: z.string() })),
   enoughMethods: z.boolean(),
   overrideExpected: z.boolean(),

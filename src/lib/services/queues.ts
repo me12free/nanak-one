@@ -36,7 +36,7 @@ function birthYear(r: TicketRow): number | null {
   return r.dob && r.dob_precision !== 'unknown' ? Number(r.dob.slice(0, 4)) : null;
 }
 
-function toTicket(r: TicketRow): QueueTicket {
+function toTicket(r: TicketRow, estimatedWaitMinutes: number | null = null): QueueTicket {
   return {
     id: r.id,
     servicePoint: r.service_point,
@@ -47,7 +47,25 @@ function toTicket(r: TicketRow): QueueTicket {
     createdAt: isoReq(r.created_at),
     calledAt: iso(r.called_at),
     closedAt: iso(r.closed_at),
+    estimatedWaitMinutes,
   };
+}
+
+const SERVICE_HISTORY_DAYS = 7;
+
+/** Median minutes from call to close over the last week at this service point; null when there is no history yet. */
+async function medianServiceMinutes(sql: Db, servicePoint: string): Promise<number | null> {
+  const [r] = await sql<{ m: number | null }[]>`
+    SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM closed_at - called_at) / 60) AS m
+    FROM queue_tickets
+    WHERE service_point = ${servicePoint} AND status = 'served' AND called_at IS NOT NULL AND closed_at > called_at
+      AND service_day > current_date - ${SERVICE_HISTORY_DAYS}::int`;
+  return r?.m === null || r?.m === undefined ? null : Math.round(Number(r.m) * 10) / 10;
+}
+
+async function roomOf(sql: Db, servicePoint: string): Promise<string | null> {
+  const [r] = await sql<{ room: string | null }[]>`SELECT room FROM service_points WHERE code = ${servicePoint}`;
+  return r?.room ?? null;
 }
 
 const nameOf = (r: TicketRow) => fullName(r.given_name, r.middle_names, r.family_name);
@@ -59,13 +77,14 @@ async function today(sql: Db, servicePoint: string): Promise<TicketRow[]> {
 export async function getQueue(s: Session, servicePoint: string): Promise<QueueView> {
   assertCan(s, 'queue.call');
   const sql = db();
-  const rows = await today(sql, servicePoint);
-  const ctx = await getMatchContext(sql);
+  const [rows, ctx, median, room] = await Promise.all([today(sql, servicePoint), getMatchContext(sql), medianServiceMinutes(sql, servicePoint), roomOf(sql, servicePoint)]);
   const waiting = rows.filter((r) => r.status === 'waiting');
   return {
     servicePoint,
-    waiting: waiting.map((r) => ({
-      ...toTicket(r),
+    room,
+    medianServiceMinutes: median,
+    waiting: waiting.map((r, place) => ({
+      ...toTicket(r, median === null ? null : Math.round(place * median)),
       similarNameWaiting: waiting.some((o) => o.id !== r.id && o.patient_id !== r.patient_id && nameSimilarity(nameOf(r), nameOf(o), ctx) >= SIMILAR_NAME_MIN),
     })),
     called: rows.filter((r) => r.status === 'called').map(toTicket),
@@ -121,7 +140,7 @@ export async function callNext(s: Session, servicePoint: string): Promise<CallNe
       `${SELECT} WHERE t.service_point = $1 AND t.service_day = current_date AND t.status = 'waiting' ORDER BY t.ticket_no LIMIT 1 FOR UPDATE OF t SKIP LOCKED`,
       [servicePoint],
     );
-    if (!next) return { ticket: null, callScript: null, similarWaiting: [], secondIdentifierRequired: false };
+    if (!next) return { ticket: null, callScript: null, announcement: null, similarWaiting: [], secondIdentifierRequired: false };
     await tx`UPDATE queue_tickets SET status = 'called', called_at = now(), called_by = ${s.userId} WHERE id = ${next.id}`;
     const others = await tx.unsafe<TicketRow[]>(
       `${SELECT} WHERE t.service_point = $1 AND t.service_day = current_date AND t.status IN ('waiting','called') AND t.id <> $2`,
@@ -142,9 +161,11 @@ export async function callNext(s: Session, servicePoint: string): Promise<CallNe
     });
     const year = birthYear(next);
     const called = { ...next, status: 'called' as const, called_at: new Date() };
+    const room = await roomOf(tx, servicePoint);
     return {
       ticket: toTicket(called),
-      callScript: `Call: ${nameOf(next)}${year ? `, born ${year}` : ''}, ticket ${next.ticket_label}`,
+      callScript: `Call: ${nameOf(next)}${year ? `, born ${year}` : ''}, ticket ${next.ticket_label}${room ? `, ${room}` : ''}`,
+      announcement: `Ticket ${next.ticket_label}${room ? `, ${room}` : ''}`,
       similarWaiting: similar.map((x) => ({
         ticketId: x.o.id,
         ticketNo: x.o.ticket_no,

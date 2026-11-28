@@ -41,6 +41,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3",
     "@medplum/fhirtypes": "^5.2.18",
     "@playwright/test": "1.65",

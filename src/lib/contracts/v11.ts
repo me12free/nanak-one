@@ -147,11 +147,15 @@ export const QueueTicket = z.object({
   createdAt: Iso,
   calledAt: Iso.nullable(),
   closedAt: Iso.nullable(),
+  /** Waiting tickets only: place in line times the recent median service time; null until there is history. */
+  estimatedWaitMinutes: z.number().int().nullable(),
 });
 export type QueueTicket = z.infer<typeof QueueTicket>;
 
 export const QueueView = z.object({
   servicePoint: z.string(),
+  room: z.string().nullable(),
+  medianServiceMinutes: z.number().nullable(),
   waiting: z.array(QueueTicket.extend({ similarNameWaiting: z.boolean() })),
   called: z.array(QueueTicket),
 });
@@ -163,6 +167,8 @@ export type CreateTicketInput = z.infer<typeof CreateTicketInput>;
 export const CallNextOutput = z.object({
   ticket: QueueTicket.nullable(),
   callScript: z.string().nullable(),
+  /** For a public display or the waiting area: ticket and room only, no name. */
+  announcement: z.string().nullable(),
   similarWaiting: z.array(z.object({ ticketId: z.string(), ticketNo: z.number().int(), ticketLabel: z.string(), displayName: z.string(), similarity: z.number() })),
   secondIdentifierRequired: z.boolean(),
 });
@@ -222,6 +228,10 @@ export const ImpactOutput = z.object({
     overridden: z.number().int(),
     medianStepsToVerify: z.number().nullable(),
   }),
+  /** Ward level only, never per person: share of today's identity checks that passed on the first attempt. */
+  wardChecksToday: z.array(
+    z.object({ wardId: z.string(), wardName: z.string(), checks: z.number().int(), firstTime: z.number().int(), firstTimeCheckRate: z.number().nullable() }),
+  ),
   links: z.object({ confirmed: z.number().int(), rejected: z.number().int(), undone: z.number().int(), pending: z.number().int() }),
   duplicates: z.object({ flagged: z.number().int(), samePerson: z.number().int(), differentPeople: z.number().int(), pending: z.number().int() }),
   consistency: z.object({

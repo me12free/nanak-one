@@ -6,9 +6,20 @@ test("clerk compares a suggested link, confirms with the keyboard and can undo",
   await expect(page).toHaveURL(/\/links/);
   await page.locator("main a[href^='/links/']").first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Is this record for this patient?" })).toBeVisible();
-  await expect(page.getByText(/Match|Close|Differs|Missing/).first()).toBeVisible();
+  await expect(page.getByText(/Match|Close|Differs|Missing/).filter({ visible: true }).first()).toBeVisible();
   await page.locator("body").click({ position: { x: 5, y: 300 } });
   await page.keyboard.press("c");
+  const ids = page.getByRole("dialog", { name: "Check two identifiers" });
+  if (await ids.isVisible({ timeout: 3000 }).catch(() => false)) {
+    // A name-alert patient: the clerk types the date of birth and MRN tail from the paper file.
+    const linkId = new URL(page.url()).pathname.split("/").pop()!;
+    const link = (await (await page.request.get(`/api/links/${linkId}`)).json()) as { item?: { patient: { dob: string | null; mrn: string } }; patient?: { dob: string | null; mrn: string } };
+    const p = link.item?.patient ?? link.patient!;
+    if (p.dob) await ids.getByLabel("Date of birth", { exact: true }).fill(p.dob);
+    await ids.getByLabel("MRN, last 4 characters").fill(p.mrn.slice(-4));
+    if (!p.dob) await ids.getByLabel(/Why you are sure/).fill("Temporary MRN checked on the paper file");
+    await ids.getByRole("button", { name: "Check and link" }).click();
+  }
   const toast = page.getByRole("status").filter({ hasText: "Record linked to" });
   await expect(toast).toBeVisible();
   await toast.getByRole("button", { name: "Undo" }).click();

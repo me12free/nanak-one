@@ -7,11 +7,13 @@ import { HttpError } from '@/lib/http/errors';
 import { chartNeedsVerification, loadPatientCore, type PatientCore } from './patients';
 import { iso, isoReq, maskedNationalId, maskedPhone, maskedSha, notFound } from './_shared';
 import { loadClinical, loadConfirmedRecords } from './clinical';
+import { assertWardScope } from './wardScope';
 
 /** Chart access: summary.view, plus a current identity check unless the ward-board rule exempts it. */
 export async function ensureChartAccess(sql: Db, s: Session, patientId: string, entry: VerifEntry | undefined): Promise<PatientCore> {
   assertCan(s, 'summary.view');
   const core = await loadPatientCore(sql, patientId);
+  await assertWardScope(sql, s, patientId, core.admission?.wardId ?? null);
   if (chartNeedsVerification(core, entry)) await requireVerified(s, patientId, undefined, sql);
   return core;
 }
@@ -97,6 +99,7 @@ export async function getSourceRecord(s: Session, sourceRecordId: string): Promi
   if (!can(s.role, 'link.decide')) {
     if (!r.confirmed_patient_id) notFound('Record not found.');
     const core = await loadPatientCore(sql, r.confirmed_patient_id);
+    await assertWardScope(sql, s, r.confirmed_patient_id, core.admission?.wardId ?? null);
     if (chartNeedsVerification(core, 'ward_board')) await requireVerified(s, r.confirmed_patient_id, undefined, sql);
   }
 

@@ -39,12 +39,13 @@ export type PolicyFlag = IdFlag | 'no_kenyan_documents';
 export function policyGroup(p: { ageDays: number | null; flags?: readonly PolicyFlag[] }): PolicyGroup {
   const flags = p.flags ?? [];
   if (flags.includes('unconscious_or_emergency')) return 'unidentified';
-  if (p.ageDays === null) return flags.includes('no_kenyan_documents') ? 'no_documents' : 'adult';
+  const noDocs = flags.includes('no_kenyan_documents') || flags.includes('no_documents');
+  if (p.ageDays === null) return noDocs ? 'no_documents' : 'adult';
   const years = Math.floor(p.ageDays / 365.25);
   if (p.ageDays < 28) return 'newborn';
   if (years < 12) return 'infant_child';
   if (years < 18) return 'adolescent';
-  if (flags.includes('no_kenyan_documents')) return 'no_documents';
+  if (noDocs) return 'no_documents';
   return years >= 65 ? 'elderly' : 'adult';
 }
 

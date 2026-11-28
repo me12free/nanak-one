@@ -30,8 +30,9 @@ describe('ageBandFor', () => {
   const now = new Date('2026-11-28T09:00:00Z');
   it.each([
     ['2026-11-25', 'day', 'neonate_lt_3m', 0],
-    ['2026-08-29', 'day', 'neonate_lt_3m', 0],
-    ['2026-08-28', 'day', 'child', 0],
+    ['2026-11-01', 'day', 'neonate_lt_3m', 0],
+    ['2026-10-31', 'day', 'child', 0],
+    ['2026-08-29', 'day', 'child', 0],
     ['2019-08-14', 'day', 'child', 7],
     ['2008-11-29', 'day', 'child', 17],
     ['2008-11-28', 'day', 'adult', 18],
@@ -103,7 +104,7 @@ describe('idPlan base orders', () => {
   });
   it('neonate exclusions carry reasons shown to staff', () => {
     const p = idPlan(profile('neonate_lt_3m'), 'med_admin');
-    expect(p.excluded.find((e) => e.method === 'biometric')?.reason).toMatch(/not usable for babies/);
+    expect(p.excluded.find((e) => e.method === 'biometric')?.reason).toMatch(/not usable for newborns/);
   });
 });
 
@@ -152,10 +153,35 @@ describe('idPlan flag combinations', () => {
     const p = idPlan(profile('adult', ['cognitive_impairment'], { has: { ...fullHas, guardian: false } }), 'med_admin');
     expect(methodsOf(p)).toEqual(['id_document', 'phone_stated', 'photo_compare', 'biometric']);
   });
-  it('missing photo, phone and biometric are excluded with reasons', () => {
+  it('missing photo and phone are excluded with reasons; biometric is shown as not available, never counted', () => {
     const p = idPlan(profile('adult', [], { has: { ...fullHas, photo: false, phone: false, biometric: false } }), 'chart_open');
     expect(methodsOf(p)).toEqual(['patient_states_name_dob', 'id_document']);
-    expect(excludedOf(p)).toEqual(expect.arrayContaining(['photo_compare', 'phone_stated', 'biometric']));
+    expect(excludedOf(p)).toEqual(expect.arrayContaining(['photo_compare', 'phone_stated']));
+    expect(excludedOf(p)).not.toContain('biometric');
+    expect(p.unavailable).toEqual([{ method: 'biometric', why: expect.stringMatching(/Not available on this system: no certified biometric engine/) }]);
+  });
+  it('a policy exclusion of biometric (children, no fingerprints) stays under not used, not under not available', () => {
+    const p = idPlan(profile('child', [], { ageYears: 9, has: { ...fullHas, biometric: false } }), 'med_admin');
+    expect(excludedOf(p)).toContain('biometric');
+    expect(p.unavailable).toEqual([]);
+  });
+  it('adolescents state their own name and date of birth first, guardian second', () => {
+    const p = idPlan(profile('child', [], { ageYears: 14 }), 'med_admin');
+    expect(methodsOf(p).slice(0, 2)).toEqual(['patient_states_name_dob', 'guardian_confirms']);
+  });
+  it('children under 12 keep the guardian first', () => {
+    expect(methodsOf(idPlan(profile('child', [], { ageYears: 9 }), 'med_admin'))[0]).toBe('guardian_confirms');
+  });
+  it('a minor is asked for a birth certificate or notification number, never a national ID', () => {
+    const p = idPlan(profile('child', [], { ageYears: 8 }), 'med_admin');
+    expect(p.methods.find((m) => m.method === 'id_document')?.why).toMatch(/birth certificate or birth notification number.*Only these two documents count for a child/);
+    const none = idPlan(profile('child', [], { ageYears: 8, has: { ...fullHas, nationalId: false } }), 'med_admin');
+    expect(none.excluded.find((e) => e.method === 'id_document')?.reason).toMatch(/No birth certificate or birth notification number/);
+  });
+  it('no Kenyan documents: id_document asks for the refugee, alien or passport number', () => {
+    const p = idPlan(profile('adult', ['no_documents']), 'med_admin');
+    expect(p.methods.find((m) => m.method === 'id_document')?.why).toMatch(/refugee, alien or passport/);
+    expect(p.notes.join(' ')).toMatch(/Never ask for a Kenyan national ID/);
   });
   it('chart_open in a name alert group needs two checks', () => {
     const p = idPlan(profile('adult', [], { inNameAlertGroup: true }), 'chart_open');

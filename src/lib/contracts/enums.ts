@@ -66,6 +66,7 @@ export const IdFlag = z.enum([
   'non_verbal',
   'hearing_impairment',
   'cognitive_impairment',
+  'no_documents',
 ]);
 export type IdFlag = z.infer<typeof IdFlag>;
 
@@ -150,6 +151,7 @@ export const AUDIT_ACTIONS = [
   'auth.lockout',
   'auth.logout',
   'access.denied',
+  'access.break_glass',
   'patient.view',
   'identity.verify',
   'identity.verify_failed',
@@ -188,6 +190,7 @@ export const AUDIT_ACTIONS = [
   'flag.acknowledge',
   'flag.resolve',
   'flag.false_alarm',
+  'flag.reopen',
   'queue.ticket_create',
   'queue.call',
   'queue.served',

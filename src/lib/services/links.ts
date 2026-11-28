@@ -484,7 +484,25 @@ export async function reassignLink(s: Session, linkId: string, input: ReassignLi
         WHERE patient_id = ${l.patient_id} AND status IN ('open','acknowledged')
           AND evidence->'sourceRecordIds' ? ${l.source_record_id}
         RETURNING id, code`;
+      // Moving a record back (the Undo after a reassign) reopens the flags the first move had closed on this patient.
+      const reopened = await tx<{ id: string; code: string }[]>`
+        UPDATE consistency_flags f SET status = 'open', resolved_by = NULL, resolved_at = NULL, resolution_reason = NULL, version = f.version + 1
+        WHERE f.patient_id = ${input.toPatientId} AND f.status = 'resolved'
+          AND f.resolution_reason LIKE 'Record moved to the right patient:%'
+          AND f.evidence->'sourceRecordIds' ? ${l.source_record_id}
+          AND NOT EXISTS (SELECT 1 FROM consistency_flags o WHERE o.patient_id = f.patient_id AND o.code = f.code
+                            AND o.evidence_hash = f.evidence_hash AND o.status IN ('open','acknowledged'))
+        RETURNING f.id, f.code`;
       const actor = actorOf(s);
+      for (const f of reopened)
+        await writeAudit(tx, {
+          actor,
+          action: 'flag.reopen',
+          entityType: 'consistency_flag',
+          entityId: f.id,
+          patientId: input.toPatientId,
+          details: { code: f.code, reason: 'record_moved_back', linkId },
+        });
       await writeAudit(tx, {
         actor,
         action: 'link.reassign',

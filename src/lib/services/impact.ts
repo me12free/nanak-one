@@ -177,6 +177,21 @@ export async function getImpact(s: Session, q: ImpactQuery): Promise<ImpactOutpu
   }
   const order = ['newborn', 'child', 'adolescent', 'adult', 'elderly', 'unidentified', 'unknown_age'];
 
+  // One "check" is a member of staff checking one patient today; it counts as first time when their first attempt passed.
+  const wardChecks = await sql<{ ward_id: string; ward_name: string; checks: number; first_time: number }[]>`
+    WITH firsts AS (
+      SELECT DISTINCT ON (v.user_id, v.patient_id) v.patient_id, v.result
+      FROM verification_events v
+      WHERE v.created_at >= date_trunc('day', now())
+      ORDER BY v.user_id, v.patient_id, v.created_at
+    )
+    SELECT w.id AS ward_id, w.name AS ward_name, count(f.patient_id)::int AS checks,
+           count(f.patient_id) FILTER (WHERE f.result = 'verified')::int AS first_time
+    FROM wards w
+    LEFT JOIN admissions a ON a.ward_id = w.id AND a.discharged_at IS NULL
+    LEFT JOIN firsts f ON f.patient_id = a.patient_id
+    GROUP BY w.id, w.name ORDER BY w.name`;
+
   return {
     from: from?.toISOString() ?? null,
     to: to.toISOString(),
@@ -191,6 +206,13 @@ export async function getImpact(s: Session, q: ImpactQuery): Promise<ImpactOutpu
       byRule: byRule.map((r) => ({ ruleCode: r.rule_code, count: r.n })),
     },
     identity: { verified: idv.verified, failed: idv.failed, overridden: idv.overridden, medianStepsToVerify: idv.median === null ? null : Number(idv.median) },
+    wardChecksToday: wardChecks.map((w) => ({
+      wardId: w.ward_id,
+      wardName: w.ward_name,
+      checks: w.checks,
+      firstTime: w.first_time,
+      firstTimeCheckRate: w.checks > 0 ? Math.round((w.first_time / w.checks) * 1000) / 1000 : null,
+    })),
     links: { confirmed: a('link.confirm')?.n ?? 0, rejected: a('link.reject')?.n ?? 0, undone: a('link.undo')?.n ?? 0, pending: pending.links },
     duplicates: {
       flagged: dupRaised.n,

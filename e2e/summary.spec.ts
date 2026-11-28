@@ -13,6 +13,9 @@ test("doctor sees a cited summary and opens a source record from a citation chip
   const panel = page.getByRole("region", { name: /Source record/ });
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("Identity as written on the record");
-  await page.keyboard.press("Escape");
-  await expect(panel).toBeHidden();
+  // The panel's key listener attaches once the new segment hydrates; retry the key press, not the assertion.
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
 });

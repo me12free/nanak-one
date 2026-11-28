@@ -52,7 +52,9 @@ async function loadIdentityData(sql: Db, patientId: string): Promise<IdentityDat
     WHERE g.patient_id = ${patientId}`;
   const flags = await loadFlags(sql, patientId);
   const age = ageOf(p.dob, p.dob_precision);
-  const idDocs = [hex(ids.national_id_bidx), hex(ids.sha_bidx)].filter((x): x is string => !!x);
+  // Under 18 a national ID is never an identifier (policy): it is usually the guardian's and is flagged elsewhere.
+  const minor = age.ageBand === 'neonate_lt_3m' || age.ageBand === 'child';
+  const idDocs = (minor ? [] : [hex(ids.national_id_bidx), hex(ids.sha_bidx)]).filter((x): x is string => !!x);
   const phones = [hex(ids.phone_bidx), ...guardians.map((g) => hex(g.phone_bidx))].filter((x): x is string => !!x);
   const motherMrn = guardians.find((g) => g.mother_mrn)?.mother_mrn ?? null;
   const name = fullName(p.given_name, p.middle_names, p.family_name);

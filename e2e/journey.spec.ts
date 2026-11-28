@@ -21,7 +21,7 @@ test("scene 1: registration search finds the existing patient instead of creatin
   await page.getByLabel("Given name").fill("Wanjiku");
   await page.getByLabel("Family name").fill("Mary");
   await page.getByRole("radio", { name: "Female" }).check();
-  await page.getByLabel("Date of birth").fill(MARY.dob);
+  await page.getByLabel("Date of birth", { exact: true }).fill(MARY.dob);
   const checked = page.waitForResponse((r) => r.url().includes("/api/registrations/check"));
   await page.getByRole("button", { name: "Search before creating" }).click();
   expect((await checked).status()).toBe(200);
@@ -64,7 +64,7 @@ test("scene 2: the queue warns about similar names and the desk check passes for
   }
   await expect(waiting.getByRole("status").filter({ hasText: /waiting patients have similar names/ })).toBeVisible();
 
-  for (const p of QUEUE_PAIR) await expect(waiting.getByRole("listitem").filter({ hasText: p.displayName }).getByText(/Similar name/i)).toBeVisible();
+  for (const p of QUEUE_PAIR) await expect(waiting.getByRole("listitem").filter({ hasText: p.displayName }).getByText(/Similar name/i).first()).toBeVisible();
 
   // Calling next only reaches the pair when one of them heads the shared queue; serving strangers to get there would wreck other testers' data.
   const head = (await waiting.getByRole("listitem").first().textContent()) ?? "";
@@ -129,6 +129,18 @@ test("scene 4: the clerk confirms the link, then one click undoes it", async ({ 
   }
   expect(res, "confirm request sent").toBeTruthy();
   if (!res) return;
+  if (res.status() === 428) {
+    // Name-alert patient: the server asks for two identifiers, typed from the paper file.
+    const ids = page.getByRole("dialog", { name: "Check two identifiers" });
+    await expect(ids).toBeVisible();
+    const detail = (await page.request.get(`/api/links/${linkItemId}`).then((r) => r.json())) as { patient: { dob: string | null; mrn: string } };
+    if (detail.patient.dob) await ids.getByLabel("Date of birth", { exact: true }).fill(detail.patient.dob);
+    await ids.getByLabel("MRN, last 4 characters").fill(detail.patient.mrn.slice(-4));
+    if (!detail.patient.dob) await ids.getByLabel(/Why you are sure/).fill("Temporary MRN checked on the paper file");
+    const second = page.waitForResponse((r) => /\/api\/links\/[^/]+\/confirm/.test(r.url()) && r.request().method() === "POST", { timeout: 15_000 });
+    await ids.getByRole("button", { name: "Check and link" }).click();
+    res = await second;
+  }
   expect(res.status(), `confirm link: ${await res.text().catch(() => "")}`).toBe(200);
   const toast = page.getByRole("status").filter({ hasText: "Record linked to" });
   await expect(toast).toBeVisible();
@@ -223,12 +235,16 @@ test("scene 8: the Gurpreet Kaur flag gets a case review and is reassigned to th
 
   const review = card.getByRole("region", { name: "Optional review" });
   const run = review.getByRole("button", { name: /Get a second opinion|Ask again/ });
-  if (!(await review.getByText(/^Suggests: /).count())) await run.click();
-  await expect(review.getByText(/^Suggests: /)).toBeVisible({ timeout: 90_000 });
-  await expect(review.locator("a").first()).toBeVisible();
+  const suggests = review.getByText(/^Suggests: /);
+  for (let i = 0; i < 2 && !(await suggests.count()); i++) {
+    await run.click();
+    await expect(suggests.or(review.getByRole("status").filter({ hasText: /\S/ })).first()).toBeVisible({ timeout: 90_000 });
+  }
   await card.evaluate((el) => el.scrollIntoView({ block: "start" }));
   await page.mouse.wheel(0, -80);
   await shot(page, SHOTS, "08-flag-review");
+  await expect(suggests, `case review: ${await review.getByRole("status").textContent().catch(() => "")}`).toBeVisible();
+  await expect(review.locator("a").first()).toBeVisible();
   if (!canReassign) return;
 
   await card.getByRole("button", { name: "Reassign to the right patient" }).click();

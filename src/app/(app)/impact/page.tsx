@@ -66,14 +66,14 @@ export default async function ImpactPage() {
         </h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Possible wrong patient caught" value={w.wrongPatientCaught} tone="danger" note="Blocks and stops before an order was acted on" />
-          <Stat label="Orders checked" value={w.checks} note={`${nf.format(w.passes)} passed, ${nf.format(w.warnings)} warnings`} />
+          <Stat label="Orders checked" value={w.checks} note={`${nf.format(w.passes)} passed, ${nf.format(w.warnings)} with a warning, ${nf.format(w.blocks)} blocked, ${nf.format(w.hardStops)} stopped`} />
           <Stat label="Hard stops" value={w.hardStops} note="Cannot be overridden" />
           <Stat label="Overrides with a reason" value={w.overrides} note="Listed for review" />
         </div>
         {w.byRule.length > 0 && (
           <div className="card mt-3 p-4">
             <h3 className="mb-3 text-[0.875rem] font-semibold">Why orders were stopped or warned</h3>
-            <Bars label="Flags by rule" rows={w.byRule.map((r) => ({ label: RULE_TITLE[r.ruleCode] ?? r.ruleCode, value: r.count }))} />
+            <Bars label="Flags by rule (one order can raise several)" rows={w.byRule.map((r) => ({ label: RULE_TITLE[r.ruleCode] ?? r.ruleCode, value: r.count }))} />
           </div>
         )}
       </section>

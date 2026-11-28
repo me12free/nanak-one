@@ -321,6 +321,19 @@ function PlanPanel({ plan, index, steps }: { plan: IdPlan; index: number; steps:
             </li>
           );
         })}
+        {(plan.unavailable ?? []).map((m) => (
+          <li key={m.method} className="flex gap-2.5 rounded-lg border border-dashed border-line p-2.5 text-sm text-muted">
+            <span className="grid size-6 flex-none place-items-center rounded-full bg-surface-2 text-xs font-bold" aria-hidden="true">
+              <IconDash size={14} />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-text">
+                {METHOD_SHORT[m.method]}: Not available on this system
+              </span>
+              <span className="block">{m.why}</span>
+            </span>
+          </li>
+        ))}
       </ol>
       {plan.excluded.length > 0 && (
         <>

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { LinkItem, UndoLinkOutput } from "@/lib/contracts";
+import type { ConfirmIdentifier, LinkItem, UndoLinkOutput } from "@/lib/contracts";
 import { api } from "@/components/api";
 import { Dialog } from "@/components/ui/Dialog";
 import { Banner } from "@/components/ui/Banner";
@@ -11,6 +11,8 @@ import { IconCheck, IconCross, IconQuestion } from "@/components/icons";
 
 const REJECT_REASONS = ["Different date of birth", "Different person with the same name", "Different ID number", "Different sex"];
 const SHORTCUTS_KEY = "rr_shortcuts_off";
+// Long enough to read which patient the record went to before the next record replaces the screen.
+const ADVANCE_AFTER_MS = 1200;
 
 function inField(t: EventTarget | null) {
   const el = t as HTMLElement | null;
@@ -41,6 +43,8 @@ export function LinkDecisionBar({
   const [busy, setBusy] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [undoOpen, setUndoOpen] = useState(false);
+  const [idsOpen, setIdsOpen] = useState(false);
+  const [idsError, setIdsError] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [conflict, setConflict] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,14 +81,25 @@ export function LinkDecisionBar({
   );
 
   const decide = useCallback(
-    async (kind: "confirm" | "reject", reason?: string) => {
+    async (kind: "confirm" | "reject", reason?: string, identifiers?: ConfirmIdentifier[]) => {
       if (busy || !canDecide || status !== "candidate") return;
       setBusy(true);
       setError(null);
-      const body = kind === "confirm" ? { expectedVersion: version, ...(note.trim() ? { reason: note.trim().slice(0, 200) } : {}) } : { expectedVersion: version, reason };
+      const confirmReason = reason ?? (note.trim() ? note.trim().slice(0, 200) : undefined);
+      const body =
+        kind === "confirm"
+          ? { expectedVersion: version, ...(confirmReason ? { reason: confirmReason } : {}), ...(identifiers ? { identifiers } : {}) }
+          : { expectedVersion: version, reason };
       const res = await api<LinkItem>(`/api/links/${linkId}/${kind}`, { body });
       setBusy(false);
+      if (kind === "confirm" && !res.ok && (res.status === 428 || (identifiers && res.status === 422))) {
+        setIdsError(res.status === 422 ? res.message : null);
+        setIdsOpen(true);
+        return;
+      }
       if (res.ok) {
+        setIdsOpen(false);
+        setIdsError(null);
         const item = res.data;
         if (kind === "confirm" && canUndo) {
           const undo = () => void undoAfter(item);
@@ -96,7 +111,7 @@ export function LinkDecisionBar({
         } else {
           toast.push({ tone: "success", message: kind === "confirm" ? `Record linked to ${patientLabel}.` : "Marked as not this patient. The record stays unlinked." });
         }
-        goNext();
+        setTimeout(goNext, ADVANCE_AFTER_MS);
         return;
       }
       if (res.status === 409) {
@@ -111,7 +126,7 @@ export function LinkDecisionBar({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (shortcutsOff || inField(e.target) || e.altKey || e.metaKey) return;
-      if (rejectOpen || undoOpen) return;
+      if (rejectOpen || undoOpen || idsOpen) return;
       const k = e.key.toLowerCase();
       if ((k === "z" && e.ctrlKey) || (k === "z" && !e.ctrlKey)) {
         if (lastUndo.current) {
@@ -147,7 +162,7 @@ export function LinkDecisionBar({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [shortcutsOff, rejectOpen, undoOpen, nextId, prevId, router, decide, status, canDecide, goNext]);
+  }, [shortcutsOff, rejectOpen, undoOpen, idsOpen, nextId, prevId, router, decide, status, canDecide, goNext]);
 
   return (
     <>
@@ -229,6 +244,16 @@ export function LinkDecisionBar({
         </p>
       </div>
 
+      <IdentifierDialog
+        open={idsOpen}
+        error={idsError}
+        busy={busy}
+        onClose={() => {
+          setIdsOpen(false);
+          setIdsError(null);
+        }}
+        onSubmit={(identifiers, reason) => void decide("confirm", reason, identifiers)}
+      />
       <ReasonDialog
         open={rejectOpen}
         title="Not this patient"
@@ -363,6 +388,105 @@ function ReasonDialog({
       </label>
       <textarea id={id} className="textarea" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={touched && !valid ? true : undefined} />
       {touched && !valid && <p className="field-error">Write a reason of at least 3 characters.</p>}
+    </Dialog>
+  );
+}
+
+/** Blind entry: the clerk types what the incoming record says; nothing from the patient on file is shown or prefilled. */
+function IdentifierDialog({
+  open,
+  error,
+  busy,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean;
+  error: string | null;
+  busy: boolean;
+  onClose: () => void;
+  onSubmit: (identifiers: ConfirmIdentifier[], reason?: string) => void;
+}) {
+  const [dob, setDob] = useState("");
+  const [mrn, setMrn] = useState("");
+  const [reason, setReason] = useState("");
+  const [touched, setTouched] = useState(false);
+  const dobId = useId();
+  const mrnId = useId();
+  const reasonId = useId();
+  const mrnOk = /^[A-Za-z0-9]{4}$/.test(mrn.trim());
+  const dobOk = dob === "" || /^\d{4}-\d{2}-\d{2}$/.test(dob);
+  const reasonOk = dob !== "" || reason.trim().length >= 10;
+  const submit = () => {
+    setTouched(true);
+    if (!mrnOk || !dobOk || !reasonOk) return;
+    const ids: ConfirmIdentifier[] = [{ kind: "mrn_last4", value: mrn.trim() }];
+    if (dob) ids.unshift({ kind: "dob", value: dob });
+    onSubmit(ids, dob ? undefined : reason.trim());
+  };
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Check two identifiers"
+      description="This patient has a similar name on the ward. Type them from the incoming record or the paper file, not from this screen."
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={submit}>
+            {busy ? "Checking" : "Check and link"}
+          </button>
+        </>
+      }
+    >
+      <form
+        noValidate
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        {error && (
+          <p role="alert" className="rounded-md border border-danger/40 bg-danger-bg px-3 py-2.5 text-[0.875rem] font-medium text-danger-text">
+            {error}
+          </p>
+        )}
+        <div>
+          <label htmlFor={dobId} className="label">
+            Date of birth
+          </label>
+          <input id={dobId} type="date" className="input" value={dob} onChange={(e) => setDob(e.target.value)} aria-invalid={touched && !dobOk ? true : undefined} />
+          <p className="mt-1 text-xs text-muted">Leave empty only if no date of birth is known.</p>
+        </div>
+        <div>
+          <label htmlFor={mrnId} className="label">
+            MRN, last 4 characters
+          </label>
+          <input
+            id={mrnId}
+            className="input tabular"
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={4}
+            value={mrn}
+            onChange={(e) => setMrn(e.target.value)}
+            aria-invalid={touched && !mrnOk ? true : undefined}
+          />
+          {touched && !mrnOk && <p className="field-error">Enter the last 4 characters of the MRN.</p>}
+        </div>
+        {dob === "" && (
+          <div>
+            <label htmlFor={reasonId} className="label">
+              Why you are sure (no date of birth)
+            </label>
+            <textarea id={reasonId} className="textarea min-h-[64px]" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
+            {touched && !reasonOk && <p className="field-error">Write at least 10 characters.</p>}
+          </div>
+        )}
+        <button type="submit" hidden />
+      </form>
     </Dialog>
   );
 }

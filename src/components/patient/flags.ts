@@ -6,6 +6,7 @@ export const FLAG_LABEL: Record<string, string> = {
   non_verbal: "Non-verbal",
   hearing_impairment: "Hearing impairment",
   cognitive_impairment: "Cognitive impairment",
+  no_documents: "No Kenyan documents",
 };
 
 export const METHOD_LABEL: Record<string, string> = {

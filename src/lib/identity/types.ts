@@ -11,6 +11,7 @@ export const ID_FLAGS = [
   'non_verbal',
   'hearing_impairment',
   'cognitive_impairment',
+  'no_documents',
 ] as const;
 export type IdFlag = (typeof ID_FLAGS)[number];
 
@@ -69,6 +70,8 @@ export interface IdPlan {
   /** Ordered, first is preferred. Never contains the wristband. */
   methods: PlanMethod[];
   excluded: ExcludedMethod[];
+  /** Steps the policy would use but this system cannot offer yet (no certified biometric engine); shown, never counted. */
+  unavailable: PlanMethod[];
   /** False when fewer usable methods exist than required passes; staff must override with a reason. */
   enoughMethods: boolean;
   /** True for unconscious or emergency patients, where an override is the expected path. */

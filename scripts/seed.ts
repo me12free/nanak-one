@@ -16,7 +16,7 @@ import { createTicket } from '../src/lib/services/queues';
 import { z } from 'zod';
 
 const QueueFixture = z.object({
-  servicePoints: z.array(z.object({ code: z.string().regex(/^[A-Z0-9-]{2,20}$/), name: z.string().min(1).max(80) })),
+  servicePoints: z.array(z.object({ code: z.string().regex(/^[A-Z0-9-]{2,20}$/), name: z.string().min(1).max(80), room: z.string().min(1).max(40).nullish() })),
   tickets: z.array(z.object({ servicePoint: z.string().regex(/^[A-Z0-9-]{2,20}$/), ticketNo: z.string().regex(/^[A-Z]?\d{1,4}$/), mrn: z.string(), arrivedAt: z.string() })),
 });
 import { getMatchContext, invalidateMatchContext } from '../src/lib/services/_shared';
@@ -244,7 +244,7 @@ async function main() {
   if (existsSync(queueFile)) {
     const qf = QueueFixture.parse(JSON.parse(await readFile(queueFile, 'utf8')));
     for (const sp of qf.servicePoints) {
-      await sql`INSERT INTO service_points (code, name) VALUES (${sp.code}, ${sp.name}) ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name`;
+      await sql`INSERT INTO service_points (code, name, room) VALUES (${sp.code}, ${sp.name}, ${sp.room ?? null}) ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, room = EXCLUDED.room`;
     }
     for (const t of [...qf.tickets].sort((a, b) => a.arrivedAt.localeCompare(b.arrivedAt))) {
       const patientId = pid(t.mrn);
@@ -257,6 +257,12 @@ async function main() {
   // Fixture orders are written against a fixed demo morning; move them so "due soon" means due soon whenever the seed runs.
   await sql`UPDATE orders SET ordered_at = ordered_at + (now() - ${FIXTURE_NOW}::timestamptz),
     due_at = due_at + (now() - ${FIXTURE_NOW}::timestamptz) WHERE status = 'active'`;
+
+  // nurse2.demo works on the Medical Ward only, so ward scoping and break-the-glass can be shown; nurse.demo floats.
+  await sql`
+    INSERT INTO user_wards (user_id, ward_id)
+    SELECT u.id, w.id FROM users u, wards w WHERE u.username = 'nurse2.demo' AND w.code = 'MED'
+    ON CONFLICT DO NOTHING`;
 
   await runBackgroundSweep();
 

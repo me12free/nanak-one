@@ -529,6 +529,10 @@ export type PatientConfirmInput = z.infer<typeof PatientConfirmInput>;
 export const PatientConfirmOutput = z.object({ verificationId: z.string(), answer: z.enum(['yes', 'no']), verificationValid: z.boolean(), flagId: z.string().nullable() });
 export type PatientConfirmOutput = z.infer<typeof PatientConfirmOutput>;
 export const VerificationParams = z.object({ id: Uuid, vid: Uuid });
+export const BreakGlassInput = z.object({ reason: z.string().trim().min(10).max(300) }).strict();
+export type BreakGlassInput = z.infer<typeof BreakGlassInput>;
+export const BreakGlassOutput = z.object({ grantId: z.string(), expiresAt: IsoDateTime });
+export type BreakGlassOutput = z.infer<typeof BreakGlassOutput>;
 
 export const VerificationOutput = z.object({
   verificationEventId: z.string(),

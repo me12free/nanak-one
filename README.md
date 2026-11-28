@@ -82,4 +82,4 @@ The identifier policy (`src/lib/identity/policy.json`) and the guard's rule set 
 
 ## Licence
 
-Licence: to be confirmed with the hospital.
+Licence: Apache License 2.0, see [LICENSE](LICENSE).

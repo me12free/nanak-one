@@ -85,6 +85,7 @@ export const ROLE_LABEL: Record<string, string> = {
   doctor: "Doctor",
   records_clerk: "Records clerk",
   lab: "Lab and imaging",
+  pharmacist: "Pharmacist",
   admin: "Administrator",
   auditor: "Auditor",
 };

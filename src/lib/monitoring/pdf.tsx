@@ -1,4 +1,5 @@
 import React from 'react';
+import type { FlowStats } from '@/lib/contracts';
 import { Document, Font, G, Page, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from '@react-pdf/renderer';
 import { AGE_LABEL, HANDOFFS, HANDOFF_IDS, ISSUE_LABEL, SHIFT_LABEL, shiftOf, type HandoffId } from './model';
 import { DEFINITIONS } from './definitions';
@@ -18,6 +19,8 @@ export interface ReportInput extends CsvInput {
     rows: JourneyRow[];
     total: number;
   };
+  /** Outpatient flow and waiting times from the stage queues, when available. */
+  flow?: FlowStats | null;
   insights: {
     headline: string;
     findings: { text: string; citations: string[] }[];
@@ -25,6 +28,8 @@ export interface ReportInput extends CsvInput {
     generatedAt: string;
   } | null;
 }
+
+const mins = (n: number | null): string => (n === null ? '-' : `${Math.round(n * 10) / 10} min`);
 
 const NAVY = '#012758';
 const BLUE = '#0528E4';
@@ -537,6 +542,21 @@ function Report({ d }: { d: ReportInput }) {
           <Heading>F. Patient journey consistency</Heading>
           <P>{`Patients seen in the 24 hours before the end of the period (${d.journey.total} patients), counted per handoff. In-app, staff open each patient by hospital number tail; this report holds counts only.`}</P>
           <Table head={['Handoff', 'Patients reached', 'No issue', 'Warning', 'Hold']} widths={[2.4, 1.2, 1, 1, 1]} rows={journeyAgg} />
+
+          {d.flow && (
+            <View>
+              <Heading>Flow and waiting times</Heading>
+              <P>{`Outpatient visits through the stage queues: ${d.flow.visits} visits, ${d.flow.completed} completed, ${d.flow.left} left without being seen, ${d.flow.cancelled} cancelled. Median turnaround ${mins(d.flow.medianTurnaroundMin)} (90th percentile ${mins(d.flow.p90TurnaroundMin)}).${d.flow.bottleneck ? ` Bottleneck: ${d.flow.bottleneck.label}, median wait ${mins(d.flow.bottleneck.medianWaitMin)}.` : ''}`}</P>
+              <Table
+                head={['Stage', 'Tickets', 'Median wait', '90th pct wait', 'Median service', 'Missed', 'Left']}
+                widths={[1.6, 0.8, 1, 1, 1.1, 0.8, 0.7]}
+                rows={d.flow.stages.map((st) => [st.label, st.tickets, mins(st.medianWaitMin), mins(st.p90WaitMin), mins(st.medianServiceMin), st.missed, st.left])}
+              />
+              <Heading level={3}>Arrivals at each stage by hour</Heading>
+              <Bars rows={d.flow.byHour.filter((h) => h.arrivals > 0).map((h) => ({ label: `${String(h.hour).padStart(2, '0')}:00`, value: h.arrivals }))} unit="" />
+              <P small>Wait: arrival at a stage to the first call. Service: identity confirmed to done. Turnaround: start of the visit to completion.</P>
+            </View>
+          )}
 
           {d.insights && (
             <View>

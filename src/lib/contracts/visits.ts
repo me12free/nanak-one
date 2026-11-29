@@ -74,6 +74,9 @@ export const FlowQueueView = QueueView.extend({
   inService: z.array(StaffTicket),
   missed: z.array(StaffTicket),
   points: z.array(FlowPoint),
+  displayMode: z.enum(['ticket_only', 'ticket_first_name']),
+  /** First names are withheld from the public display while similar names are waiting or called here. */
+  displayNamesHidden: z.boolean(),
 });
 export type FlowQueueView = z.infer<typeof FlowQueueView>;
 
@@ -194,3 +197,6 @@ export type FlowStats = z.infer<typeof FlowStats>;
 
 export const VisitsOutput = z.object({ visits: z.array(VisitRow), stats: FlowStats, namesHidden: z.boolean() });
 export type VisitsOutput = z.infer<typeof VisitsOutput>;
+
+export const DisplayModeInput = z.object({ mode: z.enum(['ticket_only', 'ticket_first_name']) }).strict();
+export type DisplayModeInput = z.infer<typeof DisplayModeInput>;

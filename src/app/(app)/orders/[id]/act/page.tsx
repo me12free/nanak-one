@@ -62,7 +62,7 @@ export default async function OrderActPage({ params, searchParams }: { params: P
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <Link href={order.patient ? `/patients/${order.patient.id}/orders` : "/"} className="mb-2 inline-flex min-h-9 items-center gap-1 rounded-md text-[0.8125rem] text-muted hover:text-text">
         <IconChevronLeft size={16} />
         Orders
@@ -70,8 +70,8 @@ export default async function OrderActPage({ params, searchParams }: { params: P
       <p className="eyebrow">
         {KIND_VERB[order.kind]}: {KIND_LABEL[order.kind].toLowerCase()}
       </p>
-      <h1 className="mt-1 text-[1.5rem] leading-tight md:text-[1.75rem]">{orderLine(order)}</h1>
-      <div className="mb-5 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line pb-4 text-[0.8125rem] text-muted">
+      <h1 className="mt-1 text-[1.5rem] leading-tight">{orderLine(order)}</h1>
+      <div className="mb-4 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line pb-3 text-[0.8125rem] text-muted">
         <span className="inline-flex items-center gap-1.5">
           <Icon size={15} />
           On the chart of <span className="font-semibold text-text">{order.patient ? order.patient.displayName : "no confirmed patient"}</span>

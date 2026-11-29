@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { WristbandScanOutput } from "@/lib/contracts";
+import type { VisitPassScanOutput, WristbandScanOutput } from "@/lib/contracts";
 import { api } from "@/components/api";
 import { IconCamera, IconKeyboard, IconStop, IconAlertTriangle } from "@/components/icons";
 
@@ -12,6 +12,12 @@ type ScanState =
   | { kind: "error"; tone: "danger" | "warn"; title: string; body: string };
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
+
+/** A digital visit pass (from the pass QR, or typed from the SMS link): finds the visit like a wristband. */
+export function visitPassFrom(raw: string): string | null {
+  const m = /(NO1V\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{16})(?:[/?#\s]|$)/.exec(raw.trim());
+  return m ? m[1] : null;
+}
 
 export function tokenFrom(raw: string): string | null {
   const s = raw.trim();
@@ -47,9 +53,20 @@ export function WristbandScanner({ onPatient, autoFocus = true, compact = false 
   const resolve = useCallback(
     async (raw: string) => {
       if (busy.current) return;
+      const pass = visitPassFrom(raw);
+      if (pass) {
+        busy.current = true;
+        stopCamera();
+        setState({ kind: "resolving" });
+        const r = await api<VisitPassScanOutput>(`/api/visit-passes/${encodeURIComponent(pass)}`);
+        busy.current = false;
+        if (r.ok) onPatient(r.data.patientId);
+        else setState({ kind: "error", tone: "warn", title: "This visit pass is not valid today.", body: "Find the patient by name or MRN instead." });
+        return;
+      }
       const token = tokenFrom(raw);
       if (!token) {
-        setState({ kind: "error", tone: "warn", title: "This code is not a wristband.", body: "Scan the code on the patient's wristband." });
+        setState({ kind: "error", tone: "warn", title: "This code is not a wristband or visit pass.", body: "Scan the code on the patient's wristband or visit pass." });
         return;
       }
       busy.current = true;
@@ -171,7 +188,7 @@ export function WristbandScanner({ onPatient, autoFocus = true, compact = false 
       >
         <label htmlFor={inputId} className="label mb-0 flex items-center gap-2">
           <IconKeyboard size={18} className="text-muted" />
-          USB scanner or typed code
+          USB scanner, or a typed wristband or visit pass code
         </label>
         <div className="flex gap-2">
           <input

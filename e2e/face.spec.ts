@@ -126,7 +126,7 @@ async function skipTo(page: Page, title: RegExp) {
     await expect(heading).toBeVisible();
     if (title.test((await heading.textContent()) ?? "")) return;
     const before = await heading.textContent();
-    await page.getByRole("button", { name: /Can't do this check|Not sure/ }).first().click();
+    await page.getByRole("button", { name: /Skip, use another check|Can't do this check|Not sure/ }).first().click();
     await expect(heading).not.toHaveText(before ?? "", { timeout: 5000 });
   }
   throw new Error(`step ${title} not reached`);

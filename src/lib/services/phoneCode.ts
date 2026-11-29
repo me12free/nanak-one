@@ -27,7 +27,7 @@ export async function codeTarget(sql: Db, patientId: string): Promise<{ target: 
   const age = ageOf(core.patient.dob, core.patient.dob_precision);
   const [p] = await sql<{ phone_enc: Buffer | null; phone_bidx: Buffer | null; dependent: boolean }[]>`
     SELECT phone_enc, phone_bidx,
-      EXISTS (SELECT 1 FROM patient_id_profiles WHERE patient_id = ${patientId} AND 'cognitive_impairment' = ANY(flags)) AS dependent
+      EXISTS (SELECT 1 FROM patient_id_profiles WHERE patient_id = ${patientId} AND flags && ARRAY['cognitive_impairment','unconscious_or_emergency']::text[]) AS dependent
     FROM patients WHERE id = ${patientId}`;
   const minor = age.ageBand === 'neonate_lt_3m' || age.ageBand === 'child';
   let target: Target | null = null;

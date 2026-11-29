@@ -59,6 +59,8 @@ export async function answerIdentityChecks(page: Page, who: Who): Promise<"confi
     } else if (/ID document/i.test(t) && who.nationalId) {
       await page.getByLabel("Number on the document").fill(who.nationalId);
       await page.getByRole("button", { name: "Record answer" }).click();
+    } else if (/SMS code/i.test(t)) {
+      await page.getByRole("button", { name: "Skip, use another check" }).click();
     } else if (/Phone/i.test(t) && who.phone) {
       await page.getByLabel("Phone number, as said").fill(who.phone);
       await page.getByRole("button", { name: "Record answer" }).click();
@@ -68,7 +70,7 @@ export async function answerIdentityChecks(page: Page, who: Who): Promise<"confi
       await page.getByLabel(/I am the colleague/).check();
       await page.getByRole("button", { name: "Record answer" }).click();
     } else {
-      await page.getByRole("button", { name: /Can't do this check|Continue|Not sure/ }).first().click();
+      await page.getByRole("button", { name: /Skip, use another check|Can't do this check|Continue|Not sure/ }).first().click();
     }
     await expect(title.filter({ hasText: t })).toHaveCount(0, { timeout: 5000 }).catch(() => undefined);
   }

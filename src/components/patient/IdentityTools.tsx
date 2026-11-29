@@ -3,7 +3,7 @@
 import { CaptureSource, type CaptureError } from "@/components/ui/CaptureSource";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import type { IdFlag, IdProfileView, WristbandOutput } from "@/lib/contracts";
+import type { IdFlag, IdProfileView, NoPhotoReason, WristbandOutput } from "@/lib/contracts";
 import { api } from "@/components/api";
 import { useToast } from "@/components/ui/Toast";
 import { Dialog } from "@/components/ui/Dialog";
@@ -12,7 +12,13 @@ import { PatientPhoto } from "./PatientPhoto";
 import { IconWristband } from "@/components/icons";
 import { fmtDate } from "@/components/format";
 
-const ALL_FLAGS: IdFlag[] = ["no_fingerprint", "visual_impairment", "hearing_impairment", "non_verbal", "cognitive_impairment", "unconscious_or_emergency", "no_id"];
+const ALL_FLAGS: IdFlag[] = ["no_fingerprint", "visual_impairment", "hearing_impairment", "non_verbal", "cognitive_impairment", "unconscious_or_emergency", "no_id", "prefers_no_photo"];
+
+const NO_PHOTO_REASON: Record<NoPhotoReason, string> = {
+  religious_or_cultural: "Religious or cultural",
+  privacy: "Privacy",
+  other: "Other, or no reason given",
+};
 
 const RELATION: Record<string, string> = { mother: "Mother", father: "Father", guardian: "Guardian", spouse: "Spouse", child: "Child", sibling: "Sibling", other: "Other" };
 
@@ -34,51 +40,70 @@ export function IdentityTools({
   can: { editProfile: boolean; capturePhoto: boolean; issueWristband: boolean };
 }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <FlagsCard patientId={patientId} profile={profile} canEdit={can.editProfile} />
-      <section className="card p-4 md:p-5" aria-labelledby="guardians-h">
-        <h2 id="guardians-h" className="text-lg font-bold">
-          Guardians and next of kin
-        </h2>
-        {profile.guardians.length === 0 ? (
-          <p className="mt-2 text-[0.9375rem] text-muted">None recorded.</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-line">
-            {profile.guardians.map((g) => (
-              <li key={g.id} className="py-2.5 text-[0.9375rem]">
-                <span className="font-semibold">{g.name}</span>
-                <span className="text-muted">
-                  {" "}
-                  | {RELATION[g.relation] ?? g.relation}
-                  {g.isPrimary ? ", main contact" : ""}
-                </span>
-                {(g.mrnTail || g.phoneMasked) && (
-                  <span className="tabular block text-sm text-muted">
-                    {g.mrnTail ? `Patient here, MRN ..${g.mrnTail}` : ""}
-                    {g.mrnTail && g.phoneMasked ? " | " : ""}
-                    {g.phoneMasked ?? ""}
+    <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
+      <div className="flex min-w-0 flex-col gap-3">
+        <FlagsCard patientId={patientId} profile={profile} canEdit={can.editProfile} />
+        <PhotoCard
+          patientId={patientId}
+          hasPhoto={hasPhoto}
+          bedLabel={bedLabel}
+          canCapture={can.capturePhoto}
+          noPhoto={profile.flags.includes("prefers_no_photo")}
+          flags={profile.flags}
+          canEditProfile={can.editProfile}
+        />
+      </div>
+      <div className="flex min-w-0 flex-col gap-3">
+        <section className="card p-4 md:p-5" aria-labelledby="guardians-h">
+          <h2 id="guardians-h" className="text-lg font-bold">
+            Guardians and next of kin
+          </h2>
+          {profile.guardians.length === 0 ? (
+            <p className="mt-1 text-[0.9375rem] text-muted">None recorded.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-line">
+              {profile.guardians.map((g) => (
+                <li key={g.id} className="py-2.5 text-[0.9375rem]">
+                  <span className="font-semibold">{g.name}</span>
+                  <span className="text-muted">
+                    {" "}
+                    | {RELATION[g.relation] ?? g.relation}
+                    {g.isPrimary ? ", main contact" : ""}
                   </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <PhotoCard patientId={patientId} hasPhoto={hasPhoto} bedLabel={bedLabel} canCapture={can.capturePhoto} />
-      <WristbandCard patientId={patientId} issuedAt={wristbandIssuedAt} canIssue={can.issueWristband} label={label} />
+                  {(g.mrnTail || g.phoneMasked) && (
+                    <span className="tabular block text-sm text-muted">
+                      {g.mrnTail ? `Patient here, MRN ..${g.mrnTail}` : ""}
+                      {g.mrnTail && g.phoneMasked ? " | " : ""}
+                      {g.phoneMasked ?? ""}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <WristbandCard patientId={patientId} issuedAt={wristbandIssuedAt} canIssue={can.issueWristband} label={label} />
+      </div>
     </div>
   );
 }
 
 function FlagsCard({ patientId, profile, canEdit }: { patientId: string; profile: IdProfileView; canEdit: boolean }) {
   const [flags, setFlags] = useState<IdFlag[]>(profile.flags);
+  const [reason, setReason] = useState<NoPhotoReason | "">(profile.noPhotoReason ?? "");
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const router = useRouter();
-  const dirty = flags.length !== profile.flags.length || flags.some((f) => !profile.flags.includes(f));
+  const reasonId = useId();
+  const noPhoto = flags.includes("prefers_no_photo");
+  const dirty =
+    flags.length !== profile.flags.length || flags.some((f) => !profile.flags.includes(f)) || (noPhoto && (reason || null) !== (profile.noPhotoReason ?? null));
   async function save() {
     setBusy(true);
-    const res = await api<IdProfileView>(`/api/patients/${patientId}/id-profile`, { method: "PUT", body: { flags } });
+    const res = await api<IdProfileView>(`/api/patients/${patientId}/id-profile`, {
+      method: "PUT",
+      body: { flags, ...(noPhoto ? { noPhotoReason: reason || null } : {}) },
+    });
     setBusy(false);
     if (res.ok) {
       toast.push({ tone: "success", message: "Identity needs saved. The next check uses them." });
@@ -95,7 +120,7 @@ function FlagsCard({ patientId, profile, canEdit }: { patientId: string; profile
         <legend className="sr-only">Identity needs</legend>
         <div className="grid gap-1 sm:grid-cols-2">
           {ALL_FLAGS.map((f) => (
-            <label key={f} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-1 text-[0.9375rem]">
+            <label key={f} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-1 text-[0.9375rem] lg:min-h-9">
               <input
                 type="checkbox"
                 className="size-5 accent-[var(--primary)]"
@@ -106,6 +131,22 @@ function FlagsCard({ patientId, profile, canEdit }: { patientId: string; profile
             </label>
           ))}
         </div>
+        {noPhoto && (
+          <div className="mt-2 rounded-lg bg-surface-2 p-3">
+            <label htmlFor={reasonId} className="label">
+              Reason (optional)
+            </label>
+            <select id={reasonId} className="select max-w-xs" value={reason} onChange={(e) => setReason(e.target.value as NoPhotoReason | "")}>
+              <option value="">Not recorded</option>
+              {(Object.keys(NO_PHOTO_REASON) as NoPhotoReason[]).map((r) => (
+                <option key={r} value={r}>
+                  {NO_PHOTO_REASON[r]}
+                </option>
+              ))}
+            </select>
+            <p className="hint mt-1.5">No photo or face check is offered. If the patient asks, a staff member of the same sex can do the check.</p>
+          </div>
+        )}
       </fieldset>
       {canEdit && (
         <button type="button" className="btn btn-primary mt-3" disabled={!dirty || busy} onClick={() => void save()}>
@@ -134,7 +175,23 @@ function toJpeg(src: HTMLCanvasElement): { mime: "image/jpeg"; dataBase64: strin
   return { mime: "image/jpeg", dataBase64: url.split(",")[1] ?? "" };
 }
 
-function PhotoCard({ patientId, hasPhoto, bedLabel, canCapture }: { patientId: string; hasPhoto: boolean; bedLabel: string | null; canCapture: boolean }) {
+function PhotoCard({
+  patientId,
+  hasPhoto,
+  bedLabel,
+  canCapture,
+  noPhoto,
+  flags,
+  canEditProfile,
+}: {
+  patientId: string;
+  hasPhoto: boolean;
+  bedLabel: string | null;
+  canCapture: boolean;
+  noPhoto: boolean;
+  flags: IdFlag[];
+  canEditProfile: boolean;
+}) {
   const [shot, setShot] = useState<string | null>(null);
   const [captureError, setCaptureError] = useState<CaptureError | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -147,6 +204,17 @@ function PhotoCard({ patientId, hasPhoto, bedLabel, canCapture }: { patientId: s
   const router = useRouter();
   const id = useId();
   const onFile = !removed && (hasPhoto || version > 0);
+  const [agreeOpen, setAgreeOpen] = useState(false);
+  async function allowPhoto() {
+    setBusy(true);
+    const res = await api<IdProfileView>(`/api/patients/${patientId}/id-profile`, { method: "PUT", body: { flags: flags.filter((f) => f !== "prefers_no_photo") } });
+    setBusy(false);
+    setAgreeOpen(false);
+    if (res.ok) {
+      toast.push({ tone: "success", message: "Recorded. A photo can be taken now, with consent." });
+      router.refresh();
+    } else toast.push({ tone: "error", message: "Not saved. Try again." });
+  }
   async function remove() {
     setBusy(true);
     const res = await api(`/api/patients/${patientId}/photo`, { method: "DELETE", body: { reason: removeReason.trim() } });
@@ -187,7 +255,18 @@ function PhotoCard({ patientId, hasPhoto, bedLabel, canCapture }: { patientId: s
           ) : (
             <p className="font-semibold">No photo on file: take one now (with consent).</p>
           )}
-          {canCapture && (
+          {noPhoto && (
+            <div className="mt-3 rounded-lg border border-line bg-surface-2 p-3">
+              <p className="font-semibold">Patient prefers no photo: not offered.</p>
+              <p className="mt-0.5 text-sm text-muted">Identity checks use other methods. If the patient asks, a staff member of the same sex can do the check.</p>
+              {canEditProfile && (
+                <button type="button" className="btn btn-secondary btn-sm mt-2" onClick={() => setAgreeOpen(true)}>
+                  The patient now agrees to a photo
+                </button>
+              )}
+            </div>
+          )}
+          {canCapture && !noPhoto && (
             <div className="mt-3 flex flex-col gap-3">
               <p className="label mb-0">{onFile ? "Replace the photo" : "Take a photo"}</p>
               <label className="flex min-h-11 cursor-pointer items-start gap-2.5">
@@ -236,6 +315,24 @@ function PhotoCard({ patientId, hasPhoto, bedLabel, canCapture }: { patientId: s
           )}
         </div>
       </div>
+      <Dialog
+        open={agreeOpen}
+        onClose={() => setAgreeOpen(false)}
+        title="The patient now agrees to a photo?"
+        description="Only continue if the patient (or guardian) has just said yes. This change is recorded."
+        footer={
+          <>
+            <button type="button" className="btn btn-secondary" onClick={() => setAgreeOpen(false)}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void allowPhoto()}>
+              Yes, the patient agrees
+            </button>
+          </>
+        }
+      >
+        <p className="text-[0.9375rem]">The photo card and the face check will be offered again. A photo is still only taken with consent.</p>
+      </Dialog>
       <Dialog
         open={removeOpen}
         onClose={() => setRemoveOpen(false)}

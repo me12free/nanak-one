@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { can } from "@/lib/contracts";
 import { getSummary } from "@/lib/services/summary";
 import { getPatientRecords, getSourceRecord } from "@/lib/services/records";
@@ -11,7 +12,6 @@ import { SourceRecordView } from "@/components/summary/SourceRecordView";
 import { PendingReviewPanel } from "@/components/summary/PendingReviewPanel";
 import { AiNarrative } from "@/components/ai";
 import type { RecordMeta } from "@/components/summary/CitationChip";
-import { Banner } from "@/components/ui/Banner";
 import { ForbiddenPanel } from "@/components/ui/States";
 import { fmtDateTime } from "@/components/format";
 import { PatientFlowPanel } from "@/components/flow/PatientFlowPanel";
@@ -32,16 +32,12 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
   if (!patient) return <ForbiddenPanel />;
   const tabs = tabsFor(session);
 
+  // Roles without the clinical summary go straight to the first tab they can use.
   if (!can(session.role, "summary.view")) {
-    return (
-      <div className="flex flex-col gap-4">
-        <PatientIdentityHeader patient={patient} />
-        <PatientTabs patientId={id} active="summary" show={tabs} />
-        <Banner tone="info" title="The clinical summary is for nurses and doctors.">
-          {tabs.orders ? "Open Orders to act on this patient's orders." : tabs.identity ? "Use the Identity tab to update identity details, the photo or the wristband." : ""}
-        </Banner>
-      </div>
-    );
+    const q = entry ? `?entry=${entry}` : "";
+    if (tabs.orders) redirect(`${base}/orders${q}`);
+    if (tabs.identity) redirect(`${base}/identity${q}`);
+    redirect(`${base}/journey${q}`);
   }
 
   const recordId = uuidOrUndefined(one(sp, "record"));

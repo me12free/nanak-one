@@ -25,7 +25,8 @@
     "face:eval": "tsx scripts/face-eval.ts",
     "photos:normalize": "tsx scripts/photos-normalize.ts",
     "demo:journey": "tsx --env-file=.env --conditions=react-server scripts/demo-journey.ts",
-    "demo:history": "tsx --env-file=.env scripts/monitoring-history.ts"
+    "demo:history": "tsx --env-file=.env scripts/monitoring-history.ts",
+    "demo:queue": "tsx --env-file=.env --conditions=react-server scripts/demo-queue.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

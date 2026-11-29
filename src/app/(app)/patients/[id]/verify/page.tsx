@@ -71,6 +71,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
           canOverride={can(session.role, "identity.override")}
           hasPhoto={patient.data.hasPhoto}
           noDocuments={patient.data.idProfile.flags.includes("no_documents")}
+          noPhoto={patient.data.idProfile.flags.includes("prefers_no_photo")}
           continueLabel={CONTINUE[context]}
           confirmSubject={{ patientId: id }}
           aiReview={aiConfig().enabled}

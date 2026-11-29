@@ -52,18 +52,22 @@ export default async function FlagsPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Flags">
+      <PageHeader
+        title="Flags"
+        actions={
+          <nav aria-label="Flag status" className="seg">
+            {STATUS_TABS.map((t) => (
+              <Link key={t.key} href={`/flags?status=${t.key}`} aria-current={t.key === status ? "page" : undefined} className="seg-item">
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+        }
+      >
         Places where a patient&apos;s confirmed records disagree with each other, for example a diagnosis without the lab result that supports it. These are suggestions for staff to check.
       </PageHeader>
-      <nav aria-label="Flag status" className="seg mb-4">
-        {STATUS_TABS.map((t) => (
-          <Link key={t.key} href={`/flags?status=${t.key}`} aria-current={t.key === status ? "page" : undefined} className="seg-item">
-            {t.label}
-          </Link>
-        ))}
-      </nav>
       <div className={panel ? "lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-5" : ""}>
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-4">
           {groups.length === 0 && <EmptyState title={status === "open" ? "No open flags." : "Nothing here."}>The checks run over confirmed records after every import.</EmptyState>}
           {groups.map(({ sev, items }) => {
             const S = SEVERITY[sev];
@@ -76,7 +80,7 @@ export default async function FlagsPage({ searchParams }: { searchParams: Promis
                 </h2>
                 <ul className="flex flex-col gap-2.5">
                   {items.map((f) => (
-                    <li key={f.id} className={`card p-4 ${S.card}`}>
+                    <li key={f.id} className={`card px-4 py-3 ${S.card}`}>
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
                         <p className="font-semibold">
                           {f.patient.displayName}
@@ -87,7 +91,7 @@ export default async function FlagsPage({ searchParams }: { searchParams: Promis
                         </p>
                         <p className="tabular text-sm text-muted">{fmtDateTime(f.createdAt)}</p>
                       </div>
-                      <p className="mt-1.5 text-[0.875rem] leading-relaxed">{f.message}</p>
+                      <p className="mt-1 text-[0.875rem] leading-relaxed">{f.message}</p>
                       {extras(f).likelyBelongsTo ? (
                         <p className="alert-edge mt-2 rounded-lg border border-alert-edge bg-alert-bg py-2 pl-4 pr-3 text-sm text-alert-text">
                           Likely belongs to: <span className="font-semibold text-text">{extras(f).likelyBelongsTo?.displayName}</span>
@@ -98,23 +102,6 @@ export default async function FlagsPage({ searchParams }: { searchParams: Promis
                           Involves another patient with a similar name: <span className="font-semibold text-text">{f.evidence.otherDisplayName}</span>
                         </p>
                       )}
-                      {f.evidence.sourceRecordIds.length > 0 && (
-                        <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Evidence records">
-                          {f.evidence.sourceRecordIds.map((rid, i) => (
-                            <li key={rid}>
-                              <Link
-                                href={`${base}&record=${rid}`}
-                                scroll={false}
-                                aria-current={recordId === rid ? "true" : undefined}
-                                className={`chip min-h-8 border ${recordId === rid ? "border-primary bg-primary text-on-primary" : "border-primary/30 bg-primary-tint text-primary hover:border-primary"}`}
-                              >
-                                <IconFile size={14} />
-                                Source {i + 1}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
                       {f.status !== "open" && (
                         <p className="mt-2 text-sm text-muted">
                           {f.status === "acknowledged" && f.acknowledgedBy ? `Acknowledged by ${f.acknowledgedBy.displayName}` : ""}
@@ -123,17 +110,38 @@ export default async function FlagsPage({ searchParams }: { searchParams: Promis
                             : ""}
                         </p>
                       )}
-                      {extras(f).askForIdentifier && (
-                        <p className="mt-2 text-[0.8125rem]"><span className="text-muted">Ask for:</span> <span className="font-medium">{extras(f).askForIdentifier?.label}</span></p>
-                      )}
-                      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                        {canReassign && extras(f).reassign && extras(f).likelyBelongsTo && (f.status === "open" || f.status === "acknowledged") && (
-                          <ReassignAction current={f.patient} target={extras(f).likelyBelongsTo!} reassign={extras(f).reassign!} />
-                        )}
-                        <FlagActions flag={f} canResolve={canResolve} />
+                      <div className="mt-2 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+                        <div className="flex flex-col gap-2 empty:hidden sm:flex-row sm:flex-wrap sm:items-center">
+                          {f.evidence.sourceRecordIds.length > 0 && (
+                            <ul className="flex flex-wrap gap-1.5" aria-label="Evidence records">
+                              {f.evidence.sourceRecordIds.map((rid, i) => (
+                                <li key={rid}>
+                                  <Link
+                                    href={`${base}&record=${rid}`}
+                                    scroll={false}
+                                    aria-current={recordId === rid ? "true" : undefined}
+                                    className={`chip min-h-8 border ${recordId === rid ? "border-primary bg-primary text-on-primary" : "border-primary/30 bg-primary-tint text-primary hover:border-primary"}`}
+                                  >
+                                    <IconFile size={14} />
+                                    Source {i + 1}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          {extras(f).askForIdentifier && (
+                            <p className="text-[0.8125rem]"><span className="text-muted">Ask for:</span> <span className="font-medium">{extras(f).askForIdentifier?.label}</span></p>
+                          )}
+                        </div>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:ml-auto lg:justify-end">
+                          {canReassign && extras(f).reassign && extras(f).likelyBelongsTo && (f.status === "open" || f.status === "acknowledged") && (
+                            <ReassignAction current={f.patient} target={extras(f).likelyBelongsTo!} reassign={extras(f).reassign!} />
+                          )}
+                          <FlagActions flag={f} canResolve={canResolve} />
+                        </div>
                       </div>
                       {(ai || f.latestReview) && (f.status === "open" || f.status === "acknowledged") && (
-                        <div className="mt-3">
+                        <div className="mt-2.5">
                           <CaseReview kind="consistency_flag" id={f.id} aiEnabled={ai} initial={f.latestReview} />
                         </div>
                       )}

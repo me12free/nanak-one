@@ -71,7 +71,10 @@ describe('idPlan invariants over every age band, flag and context', () => {
     expect(plan.enoughMethods).toBe(countable >= plan.requiredPasses && ms.some((m) => m !== 'biometric'));
     const expectedPasses = flags.includes('unconscious_or_emergency') || ctx !== 'chart_open' ? 2 : 1;
     expect(plan.requiredPasses).toBe(expectedPasses);
-    expect(ms).toContain('biometric');
+    if (flags.includes('prefers_no_photo')) {
+      expect(ms).not.toContain('biometric');
+      expect(ms).not.toContain('photo_compare');
+    } else expect(ms).toContain('biometric');
     if (flags.includes('no_id')) expect(ms).not.toContain('id_document');
     if (flags.some((f) => ['non_verbal', 'hearing_impairment', 'cognitive_impairment', 'unconscious_or_emergency'].includes(f)))
       expect(ms).not.toContain('patient_states_name_dob');
@@ -80,7 +83,7 @@ describe('idPlan invariants over every age band, flag and context', () => {
       expect(ms).not.toContain('phone_stated');
     }
     if (band === 'neonate_lt_3m') {
-      expect(plan.methods.find((m) => m.method === 'biometric')?.why).toMatch(/advice only/);
+      if (!flags.includes('prefers_no_photo')) expect(plan.methods.find((m) => m.method === 'biometric')?.why).toMatch(/advice only/);
       expect(ms).not.toContain('photo_compare');
       expect(ms).not.toContain('patient_states_name_dob');
     }
@@ -90,9 +93,9 @@ describe('idPlan invariants over every age band, flag and context', () => {
 describe('idPlan base orders', () => {
   it.each<[AgeBand, IdMethod[]]>([
     ['neonate_lt_3m', ['mother_mrn', 'guardian_confirms', 'phone_code', 'phone_stated', 'second_staff_attest', 'biometric']],
-    ['child', ['guardian_confirms', 'phone_code', 'patient_states_name_dob', 'phone_stated', 'photo_compare', 'biometric', 'id_document']],
-    ['adult', ['patient_states_name_dob', 'phone_code', 'phone_stated', 'photo_compare', 'biometric', 'id_document']],
-    ['elderly', ['patient_states_name_dob', 'phone_code', 'photo_compare', 'guardian_confirms', 'phone_stated', 'biometric', 'id_document']],
+    ['child', ['guardian_confirms', 'phone_code', 'patient_states_name_dob', 'phone_stated', 'id_document', 'photo_compare', 'biometric']],
+    ['adult', ['patient_states_name_dob', 'phone_code', 'phone_stated', 'id_document', 'photo_compare', 'biometric']],
+    ['elderly', ['patient_states_name_dob', 'phone_code', 'guardian_confirms', 'phone_stated', 'id_document', 'photo_compare', 'biometric']],
   ])('%s', (band, expected) => {
     expect(methodsOf(idPlan(profile(band), 'chart_open'))).toEqual(expected);
   });
@@ -117,7 +120,7 @@ describe('idPlan base orders', () => {
 describe('idPlan flag combinations', () => {
   it('elderly + no_fingerprint + visual_impairment: spoken first, face check kept (fingerprints do not affect it), photo kept', () => {
     const p = idPlan(profile('elderly', ['no_fingerprint', 'visual_impairment']), 'med_admin');
-    expect(methodsOf(p)).toEqual(['patient_states_name_dob', 'phone_code', 'guardian_confirms', 'phone_stated', 'photo_compare', 'biometric', 'id_document']);
+    expect(methodsOf(p)).toEqual(['patient_states_name_dob', 'phone_code', 'guardian_confirms', 'phone_stated', 'id_document', 'photo_compare', 'biometric']);
     expect(p.excluded.map((e) => e.method)).not.toContain('biometric');
     expect(p.notes.join(' ')).toMatch(/Never ask the patient to read or check the wristband/);
     expect(p.requiredPasses).toBe(2);
@@ -139,7 +142,8 @@ describe('idPlan flag combinations', () => {
   });
   it('unconscious adult with no ID: second staff first, then a face check if readable, photo, guardian; two passes, override expected', () => {
     const p = idPlan(profile('adult', ['unconscious_or_emergency', 'no_id']), 'chart_open');
-    expect(methodsOf(p)).toEqual(['second_staff_attest', 'biometric', 'photo_compare', 'guardian_confirms']);
+    expect(methodsOf(p)).toEqual(['second_staff_attest', 'biometric', 'photo_compare', 'guardian_confirms', 'phone_code']);
+    expect(p.phoneCodeTo).toBe('guardian');
     expect(p.methods[1].why).toMatch(/second staff member/);
     expect(p.requiredPasses).toBe(2);
     expect(p.overrideExpected).toBe(true);
@@ -158,7 +162,7 @@ describe('idPlan flag combinations', () => {
   });
   it('cognitive impairment without guardian has no guardian step', () => {
     const p = idPlan(profile('adult', ['cognitive_impairment'], { has: { ...fullHas, guardian: false } }), 'med_admin');
-    expect(methodsOf(p)).toEqual(['phone_stated', 'photo_compare', 'biometric', 'id_document']);
+    expect(methodsOf(p)).toEqual(['phone_stated', 'id_document', 'photo_compare', 'biometric']);
     expect(p.excluded.find((e) => e.method === 'phone_code')?.reason).toMatch(/No phone number on file to send a code to/);
   });
   it('missing photo and phone are excluded with reasons; biometric is shown as not available, never counted', () => {

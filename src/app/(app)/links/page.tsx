@@ -29,7 +29,19 @@ export default async function LinkQueuePage({ searchParams }: { searchParams: Pr
   ];
   return (
     <>
-      <PageHeader title="Review queue" meta={<span className="tabular">{items.length}{nextCursor ? "+" : ""} waiting{band ? `, ${band} matches` : ""}</span>}>
+      <PageHeader
+        title="Review queue"
+        meta={<span className="tabular">{items.length}{nextCursor ? "+" : ""} waiting{band ? `, ${band} matches` : ""}</span>}
+        actions={
+          <nav aria-label="Filter by match strength" className="seg">
+            {filters.map((f) => (
+              <Link key={f.key} href={f.href} aria-current={f.on ? "page" : undefined} className="seg-item">
+                {f.label}
+              </Link>
+            ))}
+          </nav>
+        }
+      >
         Incoming records that may belong to a patient. Nothing is linked until you confirm.
       </PageHeader>
       {one(sp, "done") && (
@@ -37,13 +49,6 @@ export default async function LinkQueuePage({ searchParams }: { searchParams: Pr
           <Banner tone="success" title="You reached the end of the queue." />
         </div>
       )}
-      <nav aria-label="Filter by match strength" className="seg mb-3">
-        {filters.map((f) => (
-          <Link key={f.key} href={f.href} aria-current={f.on ? "page" : undefined} className="seg-item">
-            {f.label}
-          </Link>
-        ))}
-      </nav>
       {items.length === 0 ? (
         <EmptyState title="No records waiting for review." />
       ) : (
@@ -63,7 +68,7 @@ export default async function LinkQueuePage({ searchParams }: { searchParams: Pr
                 <li key={it.id} className={i === 0 ? "enter-fade" : ""}>
                   <Link
                     href={`/links/${it.id}`}
-                    className={`group relative grid min-h-[60px] items-center gap-x-4 gap-y-1 px-4 py-2.5 transition-colors duration-150 hover:bg-surface-2/70 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_minmax(0,1fr)_7.5rem_5.5rem_1.25rem] ${it.conflicts.length ? "danger-edge pl-5" : ""}`}
+                    className={`group relative grid min-h-[52px] items-center gap-x-4 gap-y-1 px-4 py-2 transition-colors duration-150 hover:bg-surface-2/70 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)_minmax(0,1fr)_7.5rem_5.5rem_1.25rem] ${it.conflicts.length ? "danger-edge pl-5" : ""}`}
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-medium group-hover:text-primary">{it.patient.displayName}</span>

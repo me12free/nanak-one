@@ -399,6 +399,69 @@ sequenceDiagram
 
 A high-severity flag at `lab`, `pharmacy` or `imaging`, or an event whose patient cannot be resolved at those touchpoints, returns `hold`. The full contract is in section 14.
 
+### Outpatient visit flow (OPD)
+
+One **visit** per patient per day moves through linked stage queues under **one ticket number** (for example A041) from registration to the end of the visit. Each stage has its own service point and room; staff see the queue for their stage by default (Outpatient queue in the sidebar) and switch stages with the tabs at the top.
+
+| Stage | Service point | Room shown on the display | Works the queue |
+|---|---|---|---|
+| Registration | `REG` | Registration desk | Records clerk |
+| Triage | `TRIAGE` | Triage desk 1 | Nurse |
+| Consultation | `CONSULT-1`, `CONSULT-2`, `CONSULT-3` | Consultation room 1 to 3 | Doctor (their room is remembered) |
+| Laboratory (optional, returns to Consultation) | `LAB` | Laboratory | Lab |
+| Pharmacy | `PHARMACY` | Pharmacy window | Pharmacist |
+
+```mermaid
+flowchart LR
+  R[Registration] --> T[Triage] --> C[Consultation room 1 to 3]
+  C -->|tests| L[Laboratory] -->|results, same room| C
+  C --> P[Pharmacy] --> D([Visit complete])
+  C --> D
+```
+
+Each stage ticket moves through these states. Every change is audited in the same transaction.
+
+```mermaid
+stateDiagram-v2
+  [*] --> waiting
+  waiting --> called: Call next, or Call now with a reason
+  called --> called: Recall (announce again) / Wrong person
+  called --> waiting: Not here (3 places down)
+  waiting --> missed: third Not here
+  missed --> waiting: Return to queue
+  called --> in_service: Arrived, identity check passed
+  in_service --> served: Done, send to next stage
+  waiting --> transferred: Transfer (reason)
+  called --> left: Left without being seen
+  waiting --> cancelled: Cancel visit (reason)
+```
+
+**Staff caller.** The current ticket shows the patient's photo, full name, year of birth, age and sex, the next action, time waited, priority and similar-name badges. Actions: Call next, Recall, Arrived: check identity (the identity check, then back to the queue), Not here, Wrong person, Done: send to the next stage (with the consultation room), Visit complete, Transfer, Left without being seen, Cancel visit, Pause and Resume. The call is spoken on the staff device and the waiting room display: a chime, then "Ticket A zero four one, consultation room 2" and "Tiketi A sifuri nne moja, chumba cha daktari namba mbili", with the device's own voices (works offline, silent when no voice exists, with a sound toggle).
+
+**Public display.** `/display/<point>` for one room and `/display/OPD` for a shared waiting area show ticket numbers and rooms ("Ticket A041 > Consultation room 2"), never full names, ages or photos. A records clerk or administrator can set a point to show the ticket with the first name and surname initial ("A041: Mohammed A."); while any two patients waiting or called at that point have similar names, the display falls back to ticket only and staff see "Names hidden on the display: similar names waiting".
+
+**Edge cases**
+
+| Case | What happens | Recorded |
+|---|---|---|
+| Patient not there when called | "Not here" puts the ticket back 3 places down; after 3 calls it becomes Missed; "Return to queue" when they turn up | `queue.not_here`, `queue.missed`, `queue.return` |
+| Wrong person comes forward | Identity check fails: the ticket returns to Called, the right patient is announced again, a flag is raised for the patient | `queue.identity_failed`, flag `QUEUE_WRONG_PERSON` |
+| Clinical reason to call out of turn | "Call now" on a waiting ticket, reason required | `queue.skip` |
+| Priority (emergency, pregnant, elderly 65+, disability, child under 5) | Ticket goes behind earlier priority tickets and ahead of everyone else, with a badge; age-based priorities must fit the date of birth on file | `visit.priority`, `visit.start` |
+| Transfer to another room or stage | Same ticket number; a same-stage transfer keeps the original arrival time; reason required | `visit.transfer` |
+| Left without being seen | Visit closed with the time | `visit.left` |
+| Cancel visit | All open tickets close; reason required | `visit.cancel` |
+| Pause or resume a point | Call next is blocked while paused; patients can still join; the display says the room is paused | `queue.pause`, `queue.resume` |
+| Duplicate ticket | One active visit per patient per day (database constraint); a second start is refused with the existing ticket and stage | none (refused) |
+| Day boundary | "Today" is the hospital timezone on the database connection; a visit from an earlier day cannot move on, and the patient can start a new visit today | none (refused) |
+| Two staff press Call next together | Row locks with SKIP LOCKED: each gets a different ticket | `queue.call` |
+| Stage out of order | Allowed only with a reason (for example Registration to Pharmacy for a repeat prescription) | `visit.advance` with the reason |
+| Starting service without the identity check | Refused: "Done" needs the arrival check that passed after the last call | none (refused) |
+
+**Time tracking.** Each stage ticket records arrival, call, identity confirmed (service start) and done. Wait is arrival to first call, service is start to done, stage time is arrival to done, turnaround is visit start to completion. Each queue page shows a live panel: waiting, median wait, longest wait (red above the point's target, default 30 minutes, editable), seen in the last hour and missed. The Visit tracker (`/visits`, staff and auditor; names hidden for the auditor) lists today's visits with the current stage, room, time in stage, total time and the stage history, filtered by stage, status, priority or ticket. Monitoring and insights has a "Flow and waiting times" section (median and 90th percentile wait per stage, bottleneck stage, hour-of-day load), also in the PDF report.
+
+Code: `src/lib/flow/opd.ts` (rules), `src/lib/services/visits.ts` and `queues.ts` (services), `src/components/queue/` (UI), migrations `0013_opd_visit_flow.sql` and `0014_queue_display_mode.sql`. Demo data: `npm run demo:queue` (idempotent).
+
 ---
 
 ## 6. Lifecycles
@@ -656,39 +719,44 @@ Claude is optional. It is **off unless the hospital sets `AI_ENABLED=true` and a
 
 From `src/lib/contracts/permissions.ts`. Anything not listed is denied. Every API route calls a single guard that rejects an unauthenticated request with 401 and a missing permission with 403 before any business logic runs, and records denied attempts in the audit log (`src/lib/rbac/guard.ts`). Services re-check the permission.
 
-| Permission | Nurse | Doctor | Records clerk | Lab | Admin | Auditor |
-|---|---|---|---|---|---|---|
-| `ward.view` | Yes | Yes | Yes |  |  |  |
-| `patient.search` | Yes | Yes | Yes | Yes |  |  |
-| `identity.verify` | Yes | Yes | Yes | Yes |  |  |
-| `identity.override` | Yes | Yes | Yes |  |  |  |
-| `identity.profile.edit` | Yes | Yes | Yes |  |  |  |
-| `photo.view` | Yes | Yes | Yes | Yes |  |  |
-| `photo.capture` | Yes |  | Yes |  |  |  |
-| `wristband.issue` | Yes |  | Yes |  |  |  |
-| `summary.view` | Yes | Yes |  |  |  |  |
-| `link.suggest` | Yes | Yes | Yes | Yes |  |  |
-| `order.view` | Yes | Yes |  | Yes |  |  |
-| `order.act.medication` | Yes | Yes |  |  |  |  |
-| `order.act.lab` | Yes | Yes |  | Yes |  |  |
-| `order.act.imaging` |  | Yes |  | Yes |  |  |
-| `watchdog.override` | Yes | Yes |  | Yes |  |  |
-| `watchdog.review` |  | Yes |  |  |  | Yes |
-| `summary.generate_ai` | Yes | Yes |  |  |  |  |
-| `ai.explain` | Yes | Yes |  |  |  |  |
-| `flag.view` | Yes | Yes | Yes | Yes |  |  |
-| `flag.resolve` |  | Yes | Yes |  |  |  |
-| `queue.call` | Yes |  | Yes | Yes |  |  |
-| `identifiers.reveal` |  | Yes | Yes |  |  |  |
-| `link.decide` |  | Yes | Yes |  |  |  |
-| `link.undo` |  | Yes | Yes |  |  |  |
-| `duplicate.decide` |  | Yes | Yes |  |  |  |
-| `case_review.run` |  | Yes | Yes |  |  |  |
-| `impact.view` |  | Yes | Yes |  | Yes | Yes |
-| `monitoring.view` |  | Yes | Yes |  | Yes | Yes |
-| `import.run` |  |  | Yes |  | Yes |  |
-| `audit.view` |  |  |  |  | Yes | Yes |
-| `users.manage` |  |  |  |  | Yes |  |
+| Permission | Nurse | Doctor | Records clerk | Lab | Pharmacist | Admin | Auditor |
+|---|---|---|---|---|---|---|---|
+| `ward.view` | Yes | Yes | Yes |  |  |  |  |
+| `patient.search` | Yes | Yes | Yes | Yes | Yes |  |  |
+| `identity.verify` | Yes | Yes | Yes | Yes | Yes |  |  |
+| `identity.override` | Yes | Yes | Yes |  |  |  |  |
+| `identity.profile.edit` | Yes | Yes | Yes |  |  |  |  |
+| `photo.view` | Yes | Yes | Yes | Yes | Yes |  |  |
+| `photo.capture` | Yes |  | Yes |  |  |  |  |
+| `wristband.issue` | Yes |  | Yes |  |  |  |  |
+| `summary.view` | Yes | Yes |  |  |  |  |  |
+| `identifiers.reveal` |  | Yes | Yes |  |  |  |  |
+| `link.suggest` | Yes | Yes | Yes | Yes |  |  |  |
+| `link.decide` |  | Yes | Yes |  |  |  |  |
+| `link.undo` |  | Yes | Yes |  |  |  |  |
+| `order.view` | Yes | Yes |  | Yes | Yes |  |  |
+| `order.act.medication` | Yes | Yes |  |  | Yes |  |  |
+| `order.act.lab` | Yes | Yes |  | Yes |  |  |  |
+| `order.act.imaging` |  | Yes |  | Yes |  |  |  |
+| `watchdog.override` | Yes | Yes |  | Yes |  |  |  |
+| `watchdog.review` |  | Yes |  |  |  |  | Yes |
+| `summary.generate_ai` | Yes | Yes |  |  |  |  |  |
+| `ai.explain` | Yes | Yes |  |  |  |  |  |
+| `import.run` |  |  | Yes |  |  | Yes |  |
+| `audit.view` |  |  |  |  |  | Yes | Yes |
+| `users.manage` |  |  |  |  |  | Yes |  |
+| `duplicate.decide` |  | Yes | Yes |  |  |  |  |
+| `flag.view` | Yes | Yes | Yes | Yes | Yes |  |  |
+| `flag.resolve` |  | Yes | Yes |  |  |  |  |
+| `queue.call` | Yes | Yes | Yes | Yes | Yes |  |  |
+| `case_review.run` |  | Yes | Yes |  |  |  |  |
+| `impact.view` |  | Yes | Yes |  |  | Yes | Yes |
+| `admission.transfer` | Yes | Yes | Yes |  |  |  |  |
+| `admission.discharge` |  | Yes |  |  |  |  |  |
+| `monitoring.view` |  | Yes | Yes |  |  | Yes | Yes |
+| `note.view` | Yes | Yes |  |  |  |  |  |
+| `note.write` | Yes | Yes |  |  |  |  |  |
+| `visit.view` | Yes | Yes | Yes | Yes | Yes |  | Yes |
 
 Admin has no clinical access, by design. Reassigning a record needs both `link.decide` and `link.undo`. Acting on an order also needs a current identity check of that patient by the same user.
 

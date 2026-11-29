@@ -252,11 +252,12 @@ export async function updateIdProfile(s: Session, patientId: string, input: IdPr
   const sql = db();
   await loadPatientCore(sql, patientId);
   const flags = [...new Set(input.flags)];
+  const noPhotoReason = flags.includes('prefers_no_photo') ? (input.noPhotoReason ?? null) : null;
   await sql.begin(async (tx) => {
     await tx`
-      INSERT INTO patient_id_profiles (patient_id, flags, updated_by, updated_at)
-      VALUES (${patientId}, ${flags}::text[], ${s.userId}, now())
-      ON CONFLICT (patient_id) DO UPDATE SET flags = EXCLUDED.flags, updated_by = EXCLUDED.updated_by, updated_at = now()`;
+      INSERT INTO patient_id_profiles (patient_id, flags, no_photo_reason, updated_by, updated_at)
+      VALUES (${patientId}, ${flags}::text[], ${noPhotoReason}, ${s.userId}, now())
+      ON CONFLICT (patient_id) DO UPDATE SET flags = EXCLUDED.flags, no_photo_reason = EXCLUDED.no_photo_reason, updated_by = EXCLUDED.updated_by, updated_at = now()`;
     let guardianChanges = 0;
     if (input.guardians) {
       const keep = input.guardians.map((g) => g.id).filter((x): x is string => !!x);
@@ -287,10 +288,10 @@ export async function updateIdProfile(s: Session, patientId: string, input: IdPr
       entityType: 'patient',
       entityId: patientId,
       patientId,
-      details: { flags, guardiansWritten: input.guardians ? input.guardians.length : null, guardianChanges },
+      details: { flags, ...(noPhotoReason ? { noPhotoReason } : {}), guardiansWritten: input.guardians ? input.guardians.length : null, guardianChanges },
     });
   });
-  return { flags, guardians: await loadGuardians(sql, patientId) };
+  return { flags, guardians: await loadGuardians(sql, patientId), noPhotoReason };
 }
 
 export { chartNeedsVerification };

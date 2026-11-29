@@ -17,6 +17,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/register", label: "Register", short: "Register", icon: "user", needs: "patient.search", match: ["/register"], roles: ["records_clerk"] },
   { href: "/scan", label: "Find patient", short: "Find", icon: "search", needs: "patient.search", match: ["/scan", "/w/", "/search"] },
   { href: "/queues", label: "Outpatient queue", short: "Queue", icon: "queue", needs: "queue.call", match: ["/queues"] },
+  { href: "/visits", label: "Visit tracker", short: "Visits", icon: "history", needs: "visit.view", match: ["/visits"] },
   { href: "/flags", label: "Flags", short: "Flags", icon: "flag", needs: "flag.view", match: ["/flags"] },
   { href: "/links", label: "Review queue", short: "Review", icon: "link", needs: "link.decide", match: ["/links"] },
   { href: "/duplicates", label: "Duplicates", short: "Duplicates", icon: "copy", needs: "duplicate.decide", match: ["/duplicates"] },
@@ -35,7 +36,7 @@ export type NavGroup = "Arrival" | "Patients" | "Records" | "Safety" | "Insights
 
 const ROLE_LAYOUT: Record<string, Layout> = {
   records_clerk: [
-    { group: "Arrival", hrefs: ["/register", "/queues", "/scan"] },
+    { group: "Arrival", hrefs: ["/register", "/queues", "/visits", "/scan"] },
     { group: "Records", hrefs: ["/links", "/duplicates"] },
     { group: "Patients", hrefs: ["/wards"] },
     { group: "Safety", hrefs: ["/flags"] },
@@ -43,22 +44,29 @@ const ROLE_LAYOUT: Record<string, Layout> = {
     { group: "Admin", hrefs: ["/admin/import"] },
   ],
   nurse: [
-    { group: "Arrival", hrefs: ["/queues", "/scan"] },
+    { group: "Arrival", hrefs: ["/queues", "/visits", "/scan"] },
     { group: "Patients", hrefs: ["/wards"] },
     { group: "Safety", hrefs: ["/flags"] },
   ],
   doctor: [
     { group: "Patients", hrefs: ["/wards", "/scan"] },
+    { group: "Arrival", hrefs: ["/queues", "/visits"] },
     { group: "Safety", hrefs: ["/flags", "/review"] },
     { group: "Records", hrefs: ["/links", "/duplicates"] },
     { group: "Insights", hrefs: ["/monitoring", "/impact"] },
   ],
   lab: [
-    { group: "Patients", hrefs: ["/scan", "/queues"] },
+    { group: "Patients", hrefs: ["/scan"] },
+    { group: "Arrival", hrefs: ["/queues", "/visits"] },
+    { group: "Safety", hrefs: ["/flags"] },
+  ],
+  pharmacist: [
+    { group: "Arrival", hrefs: ["/queues", "/visits"] },
+    { group: "Patients", hrefs: ["/scan"] },
     { group: "Safety", hrefs: ["/flags"] },
   ],
   auditor: [
-    { group: "Insights", hrefs: ["/monitoring", "/impact"] },
+    { group: "Insights", hrefs: ["/monitoring", "/impact", "/visits"] },
     { group: "Assurance", hrefs: ["/review", "/audit"] },
   ],
   admin: [
@@ -68,7 +76,7 @@ const ROLE_LAYOUT: Record<string, Layout> = {
 };
 
 const DEFAULT_LAYOUT: Layout = [
-  { group: "Arrival", hrefs: ["/register", "/queues", "/scan"] },
+  { group: "Arrival", hrefs: ["/register", "/queues", "/visits", "/scan"] },
   { group: "Patients", hrefs: ["/wards"] },
   { group: "Records", hrefs: ["/links", "/duplicates"] },
   { group: "Safety", hrefs: ["/flags", "/review"] },

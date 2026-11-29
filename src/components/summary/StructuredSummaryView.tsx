@@ -56,7 +56,7 @@ export function StructuredSummaryView({
   active?: string | null;
 }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       {summary.allergies.length > 0 && (
         <section aria-label="Allergies" className="rounded-lg border border-danger bg-danger-bg px-4 py-3 text-danger-text">
           <h2 className="flex items-center gap-2 text-base font-bold">
@@ -80,83 +80,87 @@ export function StructuredSummaryView({
         </Section>
       )}
 
-      <Section title="Problems" count={summary.problems.length}>
-        <ItemList items={summary.problems} meta={meta} href={href} active={active} empty="No problems recorded." />
-      </Section>
+      <div className="@container">
+        <div className="grid gap-x-8 gap-y-4 @3xl:grid-cols-2 @3xl:[&>section:nth-child(2)]:border-t-0 @3xl:[&>section:nth-child(2)]:pt-0">
+          <Section title="Problems" count={summary.problems.length}>
+            <ItemList items={summary.problems} meta={meta} href={href} active={active} empty="No problems recorded." />
+          </Section>
 
-      <Section title="Medicines" count={summary.medications.length}>
-        <ItemList items={summary.medications} meta={meta} href={href} active={active} empty="No medicines recorded." />
-      </Section>
+          <Section title="Medicines" count={summary.medications.length}>
+            <ItemList items={summary.medications} meta={meta} href={href} active={active} empty="No medicines recorded." />
+          </Section>
 
-      <Section title="Recent results" count={summary.results.length}>
-        {summary.results.length === 0 ? (
-          <p className="text-[0.9375rem] text-muted">No results recorded.</p>
-        ) : (
-          <div className="-mx-1 overflow-x-auto px-1">
-            <table className="w-full min-w-[420px] text-left text-[0.9375rem]">
-              <thead>
-                <tr className="border-b border-line text-sm text-muted">
-                  <th scope="col" className="py-1.5 pr-3 font-semibold">Test</th>
-                  <th scope="col" className="py-1.5 pr-3 font-semibold">Latest</th>
-                  <th scope="col" className="py-1.5 pr-3 font-semibold">Earlier</th>
-                  <th scope="col" className="py-1.5 font-semibold">Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.results.map((r, i) => (
-                  <tr key={i} className="border-b border-line align-top last:border-b-0">
-                    <th scope="row" className="py-2 pr-3 font-semibold">{r.testName}</th>
-                    <td className="tabular py-2 pr-3">
-                      <span className="font-semibold">{r.value}</span>
-                      {r.unit ? ` ${r.unit}` : ""}
-                      <FlagMark flag={r.flag} />
-                      {r.at && <span className="block text-sm text-muted">{fmtShortDate(r.at)}</span>}
-                    </td>
-                    <td className="tabular py-2 pr-3 text-sm text-muted">
-                      {r.previous.length === 0
-                        ? "None"
-                        : r.previous.slice(0, 2).map((p) => (
-                            <span key={p.sourceRecordId + p.at} className="block">
-                              {p.value} ({fmtShortDate(p.at)})
-                            </span>
-                          ))}
-                    </td>
-                    <td className="py-1.5">
-                      <Cites ids={r.sourceRecordIds} meta={meta} href={href} active={active} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Section>
+          <Section title="Recent results" count={summary.results.length}>
+            {summary.results.length === 0 ? (
+              <p className="text-[0.9375rem] text-muted">No results recorded.</p>
+            ) : (
+              <div className="-mx-1 overflow-x-auto px-1">
+                <table className="w-full min-w-[420px] text-left text-[0.9375rem]">
+                  <thead>
+                    <tr className="border-b border-line text-sm text-muted">
+                      <th scope="col" className="py-1.5 pr-3 font-semibold">Test</th>
+                      <th scope="col" className="py-1.5 pr-3 font-semibold">Latest</th>
+                      <th scope="col" className="py-1.5 pr-3 font-semibold">Earlier</th>
+                      <th scope="col" className="py-1.5 font-semibold">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.results.map((r, i) => (
+                      <tr key={i} className="border-b border-line align-top last:border-b-0">
+                        <th scope="row" className="py-2 pr-3 font-semibold">{r.testName}</th>
+                        <td className="tabular py-2 pr-3">
+                          <span className="font-semibold">{r.value}</span>
+                          {r.unit ? ` ${r.unit}` : ""}
+                          <FlagMark flag={r.flag} />
+                          {r.at && <span className="block text-sm text-muted">{fmtShortDate(r.at)}</span>}
+                        </td>
+                        <td className="tabular py-2 pr-3 text-sm text-muted">
+                          {r.previous.length === 0
+                            ? "None"
+                            : r.previous.slice(0, 2).map((p) => (
+                                <span key={p.sourceRecordId + p.at} className="block">
+                                  {p.value} ({fmtShortDate(p.at)})
+                                </span>
+                              ))}
+                        </td>
+                        <td className="py-1.5">
+                          <Cites ids={r.sourceRecordIds} meta={meta} href={href} active={active} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Section>
 
-      <Section title="Recent events" count={summary.events.length}>
-        <ItemList items={summary.events} meta={meta} href={href} active={active} empty="No events recorded." />
-      </Section>
+          <Section title="Recent events" count={summary.events.length}>
+            <ItemList items={summary.events} meta={meta} href={href} active={active} empty="No events recorded." />
+          </Section>
 
-      {summary.orders.length > 0 && (
-        <Section title="Orders" count={summary.orders.length}>
-          <ul className="flex flex-col gap-1.5">
-            {summary.orders.map((o) => {
-              const Icon = o.kind === "medication" ? IconPill : o.kind === "lab" ? IconFlask : IconImage;
-              return (
-                <li key={o.id} className="flex gap-2 text-[0.9375rem] leading-7">
-                  <Icon size={18} className="mt-1 flex-none text-muted" />
-                  <span>
-                    {o.text}
-                    <span className="ml-1.5 text-sm text-muted">
-                      {o.status === "active" ? (o.dueAt ? `due ${fmtDateTime(o.dueAt)}` : "active") : o.status}
-                    </span>
-                    <Cites ids={o.sourceRecordIds} meta={meta} href={href} active={active} />
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </Section>
-      )}
+          {summary.orders.length > 0 && (
+            <Section title="Orders" count={summary.orders.length}>
+              <ul className="flex flex-col gap-1.5">
+                {summary.orders.map((o) => {
+                  const Icon = o.kind === "medication" ? IconPill : o.kind === "lab" ? IconFlask : IconImage;
+                  return (
+                    <li key={o.id} className="flex gap-2 text-[0.9375rem] leading-7">
+                      <Icon size={18} className="mt-1 flex-none text-muted" />
+                      <span>
+                        {o.text}
+                        <span className="ml-1.5 text-sm text-muted">
+                          {o.status === "active" ? (o.dueAt ? `due ${fmtDateTime(o.dueAt)}` : "active") : o.status}
+                        </span>
+                        <Cites ids={o.sourceRecordIds} meta={meta} href={href} active={active} />
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

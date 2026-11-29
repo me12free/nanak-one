@@ -127,7 +127,7 @@ export function BoardView({ beds, wardName }: { beds: BoardBed[]; wardName: stri
   }, [beds]);
 
   return (
-    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-6">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
       <section aria-label={`Beds on ${wardName}`} className="min-w-0">
         <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative min-w-0 flex-1 sm:max-w-xs">
@@ -167,8 +167,8 @@ export function BoardView({ beds, wardName }: { beds: BoardBed[]; wardName: stri
         )}
       </section>
 
-      <aside aria-label="Name alerts" className="mt-6 xl:mt-0">
-        <div className="card enter-up overflow-hidden xl:sticky xl:top-[calc(var(--topbar-h)+20px)]">
+      <aside aria-label="Name alerts" className="mt-5 lg:mt-0">
+        <div className="card enter-up overflow-hidden lg:sticky lg:top-[calc(var(--topbar-h)+16px)]">
           <div className="panel-head">
             <IconTwoHeads size={15} className="text-alert-edge" />
             <h2 className="flex-1">Name alerts</h2>

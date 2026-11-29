@@ -23,9 +23,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const items = res?.ok ? res.data : [];
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <PageHeader title="Find patient">Search by name or MRN. Names in a different order or spelling are found too.</PageHeader>
-      <form method="get" role="search" className="card mb-5 grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
+      <form method="get" role="search" className="card mb-4 grid gap-3 p-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
         <div>
           <label htmlFor="q" className="label">
             Name or MRN
@@ -51,31 +51,46 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <p role="status" className="mb-2 text-sm text-muted">
             {items.length} {items.length === 1 ? "patient" : "patients"} found. You will check the patient&apos;s identity before the chart opens.
           </p>
-          <ul className="card divide-y divide-[var(--border)] overflow-hidden">
-            {items.map((p) => (
-              <li key={p.id}>
-                <Link
-                  href={verifyHref(p.id, `/patients/${p.id}`, "search")}
-                  className={`group flex min-h-14 items-center gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-surface-2/60 ${p.nameAlert ? "alert-edge pl-5" : ""}`}
-                >
-                  <span className="min-w-0 flex-1">
-                    {p.nameAlert && (
-                      <span className="mb-1 block">
-                        <NameAlertBadge reason={p.nameAlert.reason} size="sm" />
+          <div className="card overflow-hidden">
+            <div aria-hidden="true" className="hidden grid-cols-[minmax(0,2fr)_6rem_minmax(0,1fr)_minmax(0,1.4fr)_7rem_1rem] gap-4 border-b border-line bg-surface-2 px-4 py-2 text-[0.6875rem] font-medium uppercase tracking-[0.05em] text-muted md:grid">
+              <span>Patient</span>
+              <span>Age, sex</span>
+              <span>MRN</span>
+              <span>Ward and bed</span>
+              <span />
+              <span />
+            </div>
+            <ul className="divide-y divide-[var(--border)]">
+              {items.map((p) => (
+                <li key={p.id}>
+                  <Link
+                    href={verifyHref(p.id, `/patients/${p.id}`, "search")}
+                    className={`group flex min-h-12 items-center gap-3 px-4 py-2 transition-colors duration-150 hover:bg-surface-2/60 md:grid md:grid-cols-[minmax(0,2fr)_6rem_minmax(0,1fr)_minmax(0,1.4fr)_7rem_1rem] md:gap-4 ${p.nameAlert ? "alert-edge pl-5" : ""}`}
+                  >
+                    <span className="min-w-0 flex-1">
+                      {p.nameAlert && (
+                        <span className="mb-1 block">
+                          <NameAlertBadge reason={p.nameAlert.reason} size="sm" />
+                        </span>
+                      )}
+                      <span className="block truncate font-medium group-hover:text-primary">{p.displayName}</span>
+                      <span className="tabular block text-[0.75rem] text-muted md:hidden">
+                        {ageLabel(p.ageYears)} {sexShort(p.sex)} | MRN {p.mrn}
+                        {p.wardBed ? ` | ${p.wardBed}` : ""}
                       </span>
-                    )}
-                    <span className="block truncate font-medium group-hover:text-primary">{p.displayName}</span>
-                    <span className="tabular block text-[0.75rem] text-muted">
-                      {ageLabel(p.ageYears)} {sexShort(p.sex)} | MRN {p.mrn}
-                      {p.wardBed ? ` | ${p.wardBed}` : ""}
                     </span>
-                  </span>
-                  <span className="hidden flex-none text-[0.75rem] text-primary sm:inline">Check identity</span>
-                  <IconChevronRight size={16} className="flex-none text-subtle" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+                    <span className="tabular hidden text-[0.8125rem] md:block">
+                      {ageLabel(p.ageYears)} {sexShort(p.sex)}
+                    </span>
+                    <span className="tabular hidden truncate text-[0.8125rem] md:block">{p.mrn}</span>
+                    <span className="hidden truncate text-[0.8125rem] text-muted md:block">{p.wardBed ?? "Not admitted"}</span>
+                    <span className="hidden flex-none text-[0.75rem] text-primary sm:inline md:text-right">Check identity</span>
+                    <IconChevronRight size={16} className="flex-none text-subtle" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </>
       )}
     </div>

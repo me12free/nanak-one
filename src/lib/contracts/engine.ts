@@ -59,6 +59,7 @@ export const IdPlan = z.object({
   notes: z.array(z.string()),
   risk: z.object({ level: z.enum(['low', 'high']), reasons: z.array(z.string()) }),
   supportOnly: z.array(IdMethod),
+  phoneCodeTo: z.enum(['patient', 'guardian']).nullable().optional(),
 });
 export type IdPlan = z.infer<typeof IdPlan>;
 

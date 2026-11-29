@@ -117,7 +117,7 @@
   "planMethods": {
     "neonate_lt_3m": ["mother_mrn", "guardian_confirms", "phone_code", "phone_stated", "second_staff_attest"],
     "child": ["guardian_confirms", "phone_code", "patient_states_name_dob", "phone_stated", "photo_compare", "id_document"],
-    "adult": ["patient_states_name_dob", "phone_code", "phone_stated", "photo_compare", "id_document", "biometric"],
-    "elderly": ["patient_states_name_dob", "phone_code", "photo_compare", "guardian_confirms", "phone_stated", "id_document", "biometric"]
+    "adult": ["patient_states_name_dob", "phone_code", "phone_stated", "id_document", "photo_compare", "biometric"],
+    "elderly": ["patient_states_name_dob", "phone_code", "guardian_confirms", "phone_stated", "id_document", "photo_compare", "biometric"]
   }
 }

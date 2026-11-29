@@ -241,6 +241,13 @@ describe("national ID with the ID number in the optional field", () => {
     const noisy = [lines[0], lines[1], "KAMAU<<MARY<WANJIKU<LKLLL<<<<<"];
     expect(get(fromMrz(noisy, "national_id")!.fields, "middleNames")?.value).toBe("Wanjiku");
   });
+  it("never verifies the ID number when the serial fails its own check, even if the composite passes", () => {
+    const l1 = lines[0].replace("DM0004011", "DMOOO4011");
+    expect(td1IdNumber([l1, lines[1], lines[2]])?.verified).toBe(false);
+  });
+  it("drops short filler letters at the end of the given names", () => {
+    expect(get(fromMrz([lines[0], lines[1], "KAMAU<<MARY<WANJIKU<L<L<<<<<<<"], "national_id")!.fields, "middleNames")?.value).toBe("Wanjiku");
+  });
   it("drops a stray character before the document code", () => {
     expect(findMrzLines(["T" + lines[0], lines[1], lines[2]].join("\n"))).toEqual(lines);
   });

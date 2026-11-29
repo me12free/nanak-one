@@ -39,8 +39,8 @@ export default async function RecordsPage({ params, searchParams }: { params: Pr
     <div className="flex flex-col gap-4">
       <PatientIdentityHeader patient={patient} />
       <PatientTabs patientId={id} active="records" show={tabsFor(session)} recordCount={confirmed.length} />
-      <div className={open ? "lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-5" : ""}>
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className={`lg:grid lg:items-start lg:gap-5 ${open ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"}`}>
+        <div className="flex min-w-0 flex-col gap-3">
           <h2 className="flex items-center gap-2 text-[0.9375rem] font-semibold">
             Confirmed records <span className="tabular rounded-full bg-surface-3 px-1.5 text-[0.6875rem] text-muted">{confirmed.length}</span>
           </h2>
@@ -49,7 +49,7 @@ export default async function RecordsPage({ params, searchParams }: { params: Pr
           ) : (
             <ul className="card divide-y divide-[var(--border)] overflow-hidden">
               {confirmed.map((r) => (
-                <li key={r.id} className={`flex flex-col gap-2 px-4 py-3 transition-colors duration-150 hover:bg-surface-2/50 sm:flex-row sm:items-center ${recordId === r.id ? "bg-primary-tint/60" : ""}`}>
+                <li key={r.id} className={`flex flex-col gap-2 px-4 py-2.5 transition-colors duration-150 hover:bg-surface-2/50 sm:flex-row sm:items-center ${recordId === r.id ? "bg-primary-tint/60" : ""}`}>
                   <span className="pill pill-neutral hidden w-24 flex-none justify-center sm:inline-flex">{ORIGIN_LABEL[r.origin] ?? r.origin}</span>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{r.title}</p>
@@ -75,12 +75,16 @@ export default async function RecordsPage({ params, searchParams }: { params: Pr
               ))}
             </ul>
           )}
-          <PendingReviewPanel items={pendingReview} canDecide={can(session.role, "link.decide")} />
+          {open && <PendingReviewPanel items={pendingReview} canDecide={can(session.role, "link.decide")} />}
         </div>
-        {record && record.ok && (
+        {record && record.ok ? (
           <SourcePanelShell closeHref={base} title={`Source record: ${record.data.title}`}>
             <SourceRecordView record={record.data} />
           </SourcePanelShell>
+        ) : (
+          <div className="mt-3 min-w-0 lg:sticky lg:top-[calc(var(--topbar-h)+16px)] lg:mt-0">
+            <PendingReviewPanel items={pendingReview} canDecide={can(session.role, "link.decide")} defaultOpen />
+          </div>
         )}
       </div>
     </div>

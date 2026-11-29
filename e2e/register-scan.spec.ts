@@ -155,3 +155,19 @@ test("the photo is never uploaded", async ({ page }) => {
   await page.getByRole("button", { name: "Use these details" }).click();
   expect(posts).toEqual([]);
 });
+
+test("layout at 1366x768: form, scan bar and match panel above the fold", async ({ page }, info) => {
+  test.skip(!SHOTS || info.project.name !== "desktop", "screenshots only");
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await login(page, "clerk", "/register");
+  await page.goto("/register");
+  await expect(page.getByRole("button", { name: "Search before creating" })).toBeInViewport();
+  await page.screenshot({ path: path.join(SHOTS!, "1366", "01-register.png") });
+  await open(page);
+  await read(page, "id-back-DEMO-000401.png", { tile: "National ID", side: "Back, with the code lines" });
+  await page.getByRole("button", { name: "Use these details" }).click();
+  await page.getByRole("button", { name: "Search before creating" }).click();
+  await expect(page.getByLabel("Possible existing patients")).toContainText("DEMO-000401", { timeout: 20_000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(SHOTS!, "1366", "02-register-found.png") });
+});

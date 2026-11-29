@@ -33,6 +33,7 @@ const USERS: { username: string; displayName: string; role: Role }[] = [
   { username: 'doctor.demo', displayName: 'Doctor Demo', role: 'doctor' },
   { username: 'clerk.demo', displayName: 'Records Clerk Demo', role: 'records_clerk' },
   { username: 'lab.demo', displayName: 'Lab Technician Demo', role: 'lab' },
+  { username: 'pharmacist.demo', displayName: 'Pharmacist Demo', role: 'pharmacist' },
   { username: 'admin.demo', displayName: 'Administrator Demo', role: 'admin' },
   { username: 'auditor.demo', displayName: 'Auditor Demo', role: 'auditor' },
 ];

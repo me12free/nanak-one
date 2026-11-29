@@ -19,8 +19,8 @@ const SEX: Record<string, string> = { female: "Female", male: "Male", other: "Ot
 
 function Card({ title, children, id }: { title: string; children: React.ReactNode; id: string }) {
   return (
-    <section aria-labelledby={id} className="card p-4" data-testid={`profile-${id}`}>
-      <h2 id={id} className="mb-2 text-base font-bold">{title}</h2>
+    <section aria-labelledby={id} className="card px-4 py-3" data-testid={`profile-${id}`}>
+      <h2 id={id} className="mb-1.5 text-[0.9375rem] font-bold">{title}</h2>
       {children}
     </section>
   );
@@ -56,7 +56,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const problems = s.problems.filter((x, i) => s.problems.findIndex((y) => y.text.toLowerCase() === x.text.toLowerCase()) === i);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <div
         role="alert"
         data-testid="allergy-banner"
@@ -79,7 +79,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
       <PatientIdentityHeader patient={patient} allergies={s.allergies.map((a) => a.text)} />
       <PatientTabs patientId={id} active="profile" show={tabsFor(session)} />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="columns-1 gap-3 md:columns-2 lg:columns-3 [&>section]:mb-3 [&>section]:break-inside-avoid">
         <Card title="Demographics" id="demographics">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
             <dt className="text-muted">Age</dt>

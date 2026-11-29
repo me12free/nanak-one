@@ -47,8 +47,11 @@ export async function uploadPhoto(s: Session, patientId: string, input: PhotoUpl
   const enc = encrypt(bytes, 'photo');
   const digest = sha256(bytes);
   return db().begin(async (tx) => {
-    const [p] = await tx<{ id: string }[]>`SELECT id FROM patients WHERE id = ${patientId}`;
+    const [p] = await tx<{ id: string; no_photo: boolean }[]>`
+      SELECT id, EXISTS (SELECT 1 FROM patient_id_profiles WHERE patient_id = ${patientId} AND 'prefers_no_photo' = ANY(flags)) AS no_photo
+      FROM patients WHERE id = ${patientId}`;
     if (!p) notFound('Patient not found.');
+    if (p.no_photo) throw new HttpError(409, 'invalid_state', 'The patient prefers no photo. Change the identity needs first, with the patient\'s consent.');
     await tx`UPDATE patient_photos SET retired_at = now() WHERE patient_id = ${patientId} AND retired_at IS NULL`;
     const [row] = await tx<{ id: string }[]>`
       INSERT INTO patient_photos (patient_id, image_enc, mime, byte_size, sha256, synthetic, consent_recorded, captured_by)

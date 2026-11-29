@@ -67,8 +67,12 @@ export const IdFlag = z.enum([
   'hearing_impairment',
   'cognitive_impairment',
   'no_documents',
+  'prefers_no_photo',
 ]);
 export type IdFlag = z.infer<typeof IdFlag>;
+
+export const NoPhotoReason = z.enum(['religious_or_cultural', 'privacy', 'other']);
+export type NoPhotoReason = z.infer<typeof NoPhotoReason>;
 
 export const IdMethod = z.enum([
   'patient_states_name_dob',
@@ -177,6 +181,8 @@ export const AUDIT_ACTIONS = [
   'wristband.issue',
   'wristband.scan',
   'wristband.scan_revoked',
+  'visit_pass.send',
+  'visit_pass.scan',
   'identifiers.reveal',
   'summary.view',
   'summary.ai_generate',
@@ -249,6 +255,7 @@ export const AUDIT_ACTIONS = [
   'queue.pause',
   'queue.resume',
   'queue.settings',
+  'queue.display_mode',
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof AuditAction>;

@@ -94,7 +94,7 @@ export interface DocumentScanProps {
 export function DocumentScan({
   onUse,
   types,
-  intro = "Fill the form from an ID, passport, birth certificate or SHA card. The photo stays on this computer.",
+  intro = "Fill the form from an ID, passport, birth certificate or SHA card.",
   useLabel = "Use these details",
   startOpen = false,
   onClose,
@@ -109,6 +109,7 @@ export function DocumentScan({
   const [step, setStep] = useState<Step>({ kind: "pick" });
   const [cameraOn, setCameraOn] = useState(false);
   const [use, setUse] = useState<Record<string, boolean>>({});
+  const [lastUsed, setLastUsed] = useState<string | null>(null);
   const imageRef = useRef<HTMLCanvasElement | null>(null);
   const workerRef = useRef<Promise<OcrWorker> | null>(null);
   const progressRef = useRef<(p: number) => void>(() => undefined);
@@ -234,11 +235,9 @@ export function DocumentScan({
   function apply() {
     if (!doc) return;
     const result: ScanResult = twoSided ? { engine: sides.back ? "mrz" : "ocr", fields: merged.fields, ...(sides.back?.nationality ? { nationality: sides.back.nationality } : {}) } : single!;
-    onUse(
-      merged.fields.filter((f) => use[f.key]),
-      doc,
-      result,
-    );
+    const chosen = merged.fields.filter((f) => use[f.key]);
+    onUse(chosen, doc, result);
+    setLastUsed(`${chosen.length} ${chosen.length === 1 ? "detail" : "details"} added from the ${DOCS.find((d) => d.type === doc)?.label ?? "document"}. Check each one against it.`);
     close();
   }
 
@@ -247,14 +246,14 @@ export function DocumentScan({
 
   if (!open) {
     return (
-      <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div>
-          <p className="font-semibold">Scan a document</p>
-          <p className="text-[0.8125rem] text-muted">{intro}</p>
-        </div>
-        <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
-          <IconCamera size={18} />
-          Scan a document
+      <div className="card flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5">
+        <p className="flex min-w-0 items-center gap-2 text-[0.875rem]">
+          {lastUsed ? <IconCheck size={18} className="flex-none text-success" /> : <IconCamera size={18} className="flex-none text-primary" />}
+          <span className="min-w-0">{lastUsed ?? intro}</span>
+        </p>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setOpen(true)}>
+          <IconCamera size={16} />
+          {lastUsed ? "Scan another document" : "Scan a document"}
         </button>
       </div>
     );
@@ -396,7 +395,7 @@ export function DocumentScan({
                   </ul>
                 </div>
               )}
-              <ul className="flex flex-col gap-1.5" aria-label="Details read from the document">
+              <ul className="grid gap-1.5 sm:grid-cols-2" aria-label="Details read from the document">
                 {merged.fields.map((f) => (
                   <li key={f.key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-surface-2 px-3 py-2">
                     <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5">

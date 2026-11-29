@@ -2,6 +2,7 @@ import type {
   DobPrecision,
   GuardianRelation,
   IdFlag,
+  NoPhotoReason,
   NameAlert,
   PatientDetail,
   PatientSearchItem,
@@ -194,8 +195,9 @@ export async function getPatient(s: Session, patientId: string, opts?: { entry?:
   const sql = db();
   const core = await loadPatientCore(sql, patientId);
   const p = core.patient;
-  const [extra] = await sql<{ flags: IdFlag[] | null; has_photo: boolean; band_issued: Date | null }[]>`
+  const [extra] = await sql<{ flags: IdFlag[] | null; no_photo_reason: NoPhotoReason | null; has_photo: boolean; band_issued: Date | null }[]>`
     SELECT (SELECT flags FROM patient_id_profiles WHERE patient_id = ${patientId}) AS flags,
+           (SELECT no_photo_reason FROM patient_id_profiles WHERE patient_id = ${patientId}) AS no_photo_reason,
            EXISTS (SELECT 1 FROM patient_photos WHERE patient_id = ${patientId} AND retired_at IS NULL) AS has_photo,
            (SELECT issued_at FROM wristbands WHERE patient_id = ${patientId} AND revoked_at IS NULL) AS band_issued`;
   const guardians = await loadGuardians(sql, patientId);
@@ -232,7 +234,7 @@ export async function getPatient(s: Session, patientId: string, opts?: { entry?:
     shaMasked: maskedSha(p.sha_number_enc),
     admission: core.admission,
     nameAlert: core.nameAlert,
-    idProfile: { flags: extra?.flags ?? [], guardians },
+    idProfile: { flags: extra?.flags ?? [], guardians, noPhotoReason: extra?.no_photo_reason ?? null },
     hasPhoto: extra?.has_photo ?? false,
     wristband: extra?.band_issued ? { issuedAt: isoReq(extra.band_issued) } : null,
     verification: v ? { validUntil: isoReq(v.validUntil), context: v.context as VerifContext, result: v.result } : null,

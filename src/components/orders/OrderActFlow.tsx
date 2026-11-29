@@ -158,71 +158,72 @@ export function OrderActFlow({
   const top = [...run.flags].sort((a, b) => sevRank(b.severity) - sevRank(a.severity))[0];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div ref={headingRef} tabIndex={-1} className="outline-none focus-visible:shadow-none">
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5">
+      <div ref={headingRef} tabIndex={-1} className="min-w-0 outline-none focus-visible:shadow-none">
         <VerdictPanel verdict={v} flags={run.flags} top={top} present={present} order={order} aiEnabled={aiEnabled} />
       </div>
+      <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-[calc(var(--topbar-h)+16px)]">
+        {errorMsg && (
+          <p role="alert" className="field-error">
+            {errorMsg}
+          </p>
+        )}
 
-      {errorMsg && (
-        <p role="alert" className="field-error">
-          {errorMsg}
-        </p>
-      )}
-
-      {v === "hard_stop" ? (
-        <div className="card flex flex-col gap-2 p-4 sm:flex-row">
-          <Link href={`/orders/${order.id}/act`} className="btn btn-primary">
-            Verify a different patient
-          </Link>
-          <button type="button" className="btn btn-secondary" onClick={() => setReportOpen(true)}>
-            Report to records
-          </button>
-        </div>
-      ) : (
-        <div className="card flex flex-col gap-4 p-4 md:p-5">
-          {v === "warn" && (
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-warn-edge bg-warn-bg px-3 py-2.5 text-warn-text">
-              <input type="checkbox" className="mt-0.5 size-5 flex-none accent-[var(--warn-edge)]" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-              <span className="font-semibold">I have read the warning and will continue.</span>
-            </label>
-          )}
-          <div>
-            <label htmlFor={notesId} className="label">
-              Note (optional)
-            </label>
-            <textarea id={notesId} className="textarea min-h-[64px]" maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </div>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void record("not_done")}>
-              {NOT_DONE_ACTION[order.kind].label}
+        {v === "hard_stop" ? (
+          <div className="card flex flex-col gap-2 p-4 sm:flex-row lg:flex-col">
+            <Link href={`/orders/${order.id}/act`} className="btn btn-primary">
+              Verify a different patient
+            </Link>
+            <button type="button" className="btn btn-secondary" onClick={() => setReportOpen(true)}>
+              Report to records
             </button>
-            {v === "block" ? (
-              <>
-                <Link href={`/orders/${order.id}/act`} className="btn btn-primary sm:ml-auto">
-                  Stop and verify a different patient
-                </Link>
-                {canOverride ? (
-                  <button type="button" className="btn btn-danger-outline" disabled={busy} onClick={() => setOverrideOpen(true)}>
-                    Override with a reason
-                  </button>
-                ) : (
-                  <p className="text-sm text-muted">Only a nurse, doctor or lab staff member can override this.</p>
-                )}
-              </>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-primary sm:ml-auto"
-                disabled={busy || (v === "warn" && !ack)}
-                onClick={() => void record("done")}
-              >
-                {busy ? "Saving" : DONE_ACTION[order.kind].label}
-              </button>
-            )}
           </div>
-          <p className="tabular text-xs text-muted">This check is valid until {fmtTime(run.expiresAt)}.</p>
-        </div>
-      )}
+        ) : (
+          <div className="card flex flex-col gap-4 p-4 md:p-5">
+            {v === "warn" && (
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-warn-edge bg-warn-bg px-3 py-2.5 text-warn-text">
+                <input type="checkbox" className="mt-0.5 size-5 flex-none accent-[var(--warn-edge)]" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+                <span className="font-semibold">I have read the warning and will continue.</span>
+              </label>
+            )}
+            <div>
+              <label htmlFor={notesId} className="label">
+                Note (optional)
+              </label>
+              <textarea id={notesId} className="textarea min-h-[64px]" maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex-col lg:items-stretch">
+              <button type="button" className="btn btn-secondary lg:order-3" disabled={busy} onClick={() => void record("not_done")}>
+                {NOT_DONE_ACTION[order.kind].label}
+              </button>
+              {v === "block" ? (
+                <>
+                  <Link href={`/orders/${order.id}/act`} className="btn btn-primary sm:ml-auto lg:order-1 lg:ml-0">
+                    Stop and verify a different patient
+                  </Link>
+                  {canOverride ? (
+                    <button type="button" className="btn btn-danger-outline lg:order-2" disabled={busy} onClick={() => setOverrideOpen(true)}>
+                      Override with a reason
+                    </button>
+                  ) : (
+                    <p className="text-sm text-muted lg:order-2">Only a nurse, doctor or lab staff member can override this.</p>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary sm:ml-auto lg:order-1 lg:ml-0"
+                  disabled={busy || (v === "warn" && !ack)}
+                  onClick={() => void record("done")}
+                >
+                  {busy ? "Saving" : DONE_ACTION[order.kind].label}
+                </button>
+              )}
+            </div>
+            <p className="tabular text-xs text-muted">This check is valid until {fmtTime(run.expiresAt)}.</p>
+          </div>
+        )}
+      </div>
 
       <OverrideDialog
         open={overrideOpen}
@@ -297,7 +298,7 @@ function VerdictPanel({
 
   return (
     <div className={`enter-up card overflow-hidden ${danger ? "border-danger/60" : "border-warn-edge/70"}`} role="alert">
-      <div className={`relative flex items-start gap-4 border-b px-5 py-4 pl-6 ${danger ? "danger-edge border-danger/25 bg-danger-bg" : "border-warn-edge/30 bg-warn-bg"}`}>
+      <div className={`relative flex items-start gap-4 border-b px-5 py-3.5 pl-6 ${danger ? "danger-edge border-danger/25 bg-danger-bg" : "border-warn-edge/30 bg-warn-bg"}`}>
         <span className={`grid size-10 flex-none place-items-center rounded-full ${danger ? "bg-danger text-[var(--on-danger)]" : "bg-warn-edge text-white"}`}>
           {danger ? <IconStop size={22} /> : <IconAlertTriangle size={22} />}
         </span>
@@ -314,7 +315,7 @@ function VerdictPanel({
       </div>
       <ul className="flex flex-col divide-y divide-[var(--border)]">
         {flags.map((f) => (
-          <li key={f.id} className="px-5 py-4 pl-6">
+          <li key={f.id} className="px-5 py-3.5 pl-6">
             <p className="flex flex-wrap items-center gap-2">
               <SeverityChip severity={f.severity} />
               <span className="text-[0.9375rem] font-semibold">{RULE_TITLE[f.ruleCode] ?? "Finding"}</span>

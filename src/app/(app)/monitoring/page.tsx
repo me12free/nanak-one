@@ -28,6 +28,8 @@ import { Sparkline } from "@/components/charts/Sparkline";
 import { BoxPlot } from "@/components/charts/BoxPlot";
 import { FilterBar } from "@/components/monitoring/FilterBar";
 import { InsightsPanel } from "@/components/monitoring/InsightsPanel";
+import { FlowSection } from "@/components/queue/FlowSection";
+import { flowStats } from "@/lib/services/visits";
 import { aiOn, load, requirePermission } from "../_server/page";
 import type { SP } from "../_server/params";
 
@@ -90,6 +92,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
   const res = await load(() => getMonitoring(session, filters, { audit: "view" }));
   if (!res.ok) return <ForbiddenPanel />;
   const v: MonitoringView = res.data;
+  const flow = await load(() => flowStats(session, { from: v.range.from, to: v.range.to }));
   const q = v.query;
   const canOpen = can(session.role, "patient.search");
   const metric = (id: string) => v.metrics.find((m) => m.id === id)?.value ?? 0;
@@ -662,6 +665,10 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
           Hold: high-severity issue held for review. Warn: open issue. OK: recorded with no issue. A dot: not reached. IP inpatient, OP outpatient.
           Opening a patient asks for the usual identity check.
         </p>
+      </Section>
+
+      <Section id="flow" letter="" title="Flow and waiting times" lead="Outpatient visits through Registration, Triage, Consultation, Laboratory and Pharmacy, from the stage queues.">
+        {flow.ok ? <FlowSection f={flow.data} /> : <p className="text-[0.875rem] text-muted">Flow figures are not available.</p>}
       </Section>
 
       <Section id="g" letter="G" title="Insight summary">

@@ -171,3 +171,10 @@ export const SmsOutboxOutput = z.object({
   messages: z.array(z.object({ id: z.string(), toMasked: z.string(), body: z.string(), createdAt: z.string() })),
 });
 export type SmsOutboxOutput = z.infer<typeof SmsOutboxOutput>;
+
+/* Digital visit pass. It finds the visit and patient; it never proves identity. */
+
+export const VisitPassSentOutput = z.object({ sentTo: z.string(), recipient: z.enum(['patient', 'guardian']), ticketLabel: z.string(), demoOutbox: z.boolean() });
+export type VisitPassSentOutput = z.infer<typeof VisitPassSentOutput>;
+export const VisitPassScanOutput = z.object({ patientId: z.string(), visitId: z.string(), ticketLabel: z.string() });
+export type VisitPassScanOutput = z.infer<typeof VisitPassScanOutput>;

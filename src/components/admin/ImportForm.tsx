@@ -58,7 +58,7 @@ export function ImportForm() {
     <form method="post" onSubmit={submit} className="card flex flex-col gap-4 p-4 md:p-5" aria-labelledby={`${id}-h`}>
       <div>
         <h2 id={`${id}-h`} className="text-lg font-bold">
-          Import records
+          Upload an export
         </h2>
         <p className="text-[0.8125rem] text-muted">Approved exports only, up to 5 MB. The file goes only to this hospital&apos;s server.</p>
       </div>

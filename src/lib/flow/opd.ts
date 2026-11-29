@@ -208,7 +208,7 @@ export function stagePanel(tickets: StageTicket[], now: Date, targetMin: number)
   const current = waiting.map((t) => minutesBetween(t.arrivedAt, now) ?? 0);
   const longest = current.length ? Math.max(...current) : null;
   const hourAgo = now.getTime() - 3_600_000;
-  const served = tickets.filter((t) => t.status === 'served' || t.status === 'transferred');
+  const served = tickets.filter((t) => t.status === 'served');
   return {
     waiting: waiting.length,
     medianWaitMin: quantile([...waits, ...current], 0.5),
@@ -239,4 +239,16 @@ export function nextActionFor(stage: Stage, returningFromLab: boolean): string {
     case 'pharmacy':
       return 'Dispense and counsel after the identity check';
   }
+}
+
+export const DISPLAY_MODES = ['ticket_only', 'ticket_first_name'] as const;
+export type DisplayMode = (typeof DISPLAY_MODES)[number];
+
+/** Public display text: ticket only, or ticket plus first name and surname initial. Never a full surname. */
+export function publicTicketText(label: string, given: string, family: string, mode: DisplayMode, namesHidden: boolean): string {
+  if (mode !== 'ticket_first_name' || namesHidden) return label;
+  const first = given.trim().split(/\s+/)[0] ?? '';
+  const initial = family.trim()[0]?.toUpperCase() ?? '';
+  if (!first) return label;
+  return `${label}: ${first[0].toUpperCase()}${first.slice(1).toLowerCase()}${initial ? ` ${initial}.` : ''}`;
 }

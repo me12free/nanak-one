@@ -9,12 +9,12 @@ export default function Loading() {
         <div className="skeleton mt-2 h-3 w-64" />
       </div>
       <div className="skeleton mb-5 hidden h-[62px] sm:block" />
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-6">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div>
           <div className="skeleton mb-3 h-[38px] w-full sm:max-w-xs" />
           <SkeletonGrid cards={9} label="Loading ward" />
         </div>
-        <div className="skeleton mt-6 hidden h-80 xl:mt-0 xl:block" />
+        <div className="skeleton mt-6 hidden h-80 lg:mt-0 lg:block" />
       </div>
     </>
   );

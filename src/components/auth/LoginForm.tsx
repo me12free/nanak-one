@@ -7,8 +7,9 @@ const DEMO_ROLES = [
   { key: "nurse", id: "nurse.demo", role: "Nurse", step: "2", what: "Queue, triage, medication" },
   { key: "doctor", id: "doctor.demo", role: "Doctor", step: "3", what: "Consultation and discharge" },
   { key: "lab", id: "lab.demo", role: "Lab", step: "4", what: "Samples and results" },
-  { key: "auditor", id: "auditor.demo", role: "Auditor", step: "5", what: "Monitoring and audit" },
-  { key: "admin", id: "admin.demo", role: "Admin", step: "6", what: "Users and imports" },
+  { key: "pharmacist", id: "pharmacist.demo", role: "Pharmacist", step: "6", what: "Dispensing and counselling" },
+  { key: "auditor", id: "auditor.demo", role: "Auditor", step: "7", what: "Monitoring and audit" },
+  { key: "admin", id: "admin.demo", role: "Admin", step: "8", what: "Users and imports" },
 ] as const;
 
 // A 200 alone is not proof of a session: confirm the cookie stuck before leaving, so a failure is never a silent return to this page.

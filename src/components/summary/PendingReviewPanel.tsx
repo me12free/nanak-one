@@ -5,12 +5,12 @@ import { IconChevronDown, IconChevronRight } from "@/components/icons";
 
 export const BAND_WORD: Record<string, string> = { strong: "Strong", possible: "Possible" };
 
-export function PendingReviewPanel({ items, canDecide }: { items: PendingReviewItem[]; canDecide: boolean }) {
+export function PendingReviewPanel({ items, canDecide, defaultOpen = false }: { items: PendingReviewItem[]; canDecide: boolean; defaultOpen?: boolean }) {
   if (items.length === 0) {
     return <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-muted">No possible records waiting for review for this patient.</p>;
   }
   return (
-    <details className="group card overflow-hidden">
+    <details className="group card overflow-hidden" open={defaultOpen}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
         <IconChevronDown size={18} className="flex-none text-muted transition-transform duration-150 group-[:not([open])]:-rotate-90" />
         <span>

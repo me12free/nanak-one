@@ -37,9 +37,9 @@ function toWire(s: Collected): VerificationStep {
 
 const PROMPT: Record<IdMethod, string> = {
   patient_states_name_dob: 'Ask: "What is your full name and date of birth?" Type exactly what the patient says. Do not read the name out.',
-  id_document: "Ask for the national ID or birth certificate and type the number printed on it.",
+  id_document: "Ask for the identity document. Scan it, or type the number printed on it.",
   phone_stated: "Ask the patient or guardian to say their phone number. Type what you hear.",
-  phone_code: 'Press "Send code". Ask the patient or guardian to read out the 6-digit code that arrives by SMS, and type it.',
+  phone_code: "Ask the patient or guardian to read out the code that arrives on their phone. Never ask for a phone number to send it to.",
   mother_mrn: "Read the MRN from the mother's own wristband, or scan it.",
   guardian_confirms: "Ask the guardian to say the child's full name, the child's date of birth and their own name.",
   photo_compare: "Compare the photo with the patient in front of you. This is your own visual check; the separate Face check step compares a camera picture with this photo on the hospital's server.",
@@ -57,6 +57,7 @@ export function VerifyStepper({
   canOverride,
   hasPhoto,
   noDocuments = false,
+  noPhoto = false,
   continueLabel,
   confirmSubject,
   aiReview = false,
@@ -70,6 +71,7 @@ export function VerifyStepper({
   canOverride: boolean;
   hasPhoto: boolean;
   noDocuments?: boolean;
+  noPhoto?: boolean;
   continueLabel: string;
   confirmSubject?: ConfirmSubject;
   aiReview?: boolean;
@@ -189,8 +191,9 @@ export function VerifyStepper({
               stepNo={answered + 1}
               patientId={patientId}
               hasPhoto={hasPhoto}
-              cardPhoto={plan.ageBand === "adult" || plan.ageBand === "elderly"}
+              cardPhoto={!noPhoto && (plan.ageBand === "adult" || plan.ageBand === "elderly")}
               docTypes={scanTypes(plan, noDocuments)}
+              title={current.method === "phone_code" && plan.phoneCodeTo === "guardian" ? "Code to guardian's phone" : METHOD_LABEL[current.method]}
               canSkip={remainingMethods > 1 || answered > 0}
               onRecord={record}
             />
@@ -314,7 +317,7 @@ export function VerifyStepper({
 /** Adults scan the national ID or passport (MRZ), children the birth certificate or notification, refugees their card or passport. */
 function scanTypes(plan: IdPlan, noDocuments: boolean): DocType[] {
   if (noDocuments) return ["refugee_card", "passport"];
-  if (plan.ageBand === "child" || plan.ageBand === "neonate_lt_3m") return ["birth_certificate", "birth_notification"];
+  if (plan.ageBand === "child" || plan.ageBand === "neonate_lt_3m") return ["birth_certificate"];
   return ["national_id", "passport"];
 }
 
@@ -347,7 +350,7 @@ function PlanPanel({ plan, index, steps }: { plan: IdPlan; index: number; steps:
               </span>
               <span className="min-w-0">
                 <span className="block font-semibold">
-                  {METHOD_SHORT[m.method]}
+                  {m.method === "phone_code" && plan.phoneCodeTo === "guardian" ? "Code to guardian's phone" : METHOD_SHORT[m.method]}
                   {state === "skipped" && <span className="font-normal text-muted"> (skipped)</span>}
                   {state === "answered" && <span className="sr-only"> (answered)</span>}
                 </span>
@@ -400,6 +403,7 @@ function StepCard({
   hasPhoto,
   cardPhoto,
   docTypes,
+  title,
   canSkip,
   onRecord,
 }: {
@@ -410,6 +414,7 @@ function StepCard({
   hasPhoto: boolean;
   cardPhoto: boolean;
   docTypes: DocType[];
+  title: string;
   canSkip: boolean;
   onRecord: (s: Collected) => void;
 }) {
@@ -521,7 +526,7 @@ function StepCard({
     <form method="post" onSubmit={submit} noValidate className="enter-fade card p-5" aria-labelledby={`${formId}-title`} autoComplete="off">
       <p className="text-sm font-semibold text-muted">Check {stepNo}</p>
       <h2 id={`${formId}-title`} className="mt-0.5 text-xl font-bold">
-        {METHOD_LABEL[method]}
+        {title}
       </h2>
       <p className="mt-2 rounded-lg bg-surface-2 px-3 py-2.5 text-[0.9375rem]">{PROMPT[method]}</p>
       {why && <p className="mt-2 text-sm text-muted">Why: {why}</p>}
@@ -624,9 +629,9 @@ function StepCard({
                 </button>
               )}
             </div>
-          ) : (
+          ) : docTypes.includes("birth_certificate") ? (
             <p className="text-sm text-muted">A birth certificate has no photo, so there is no ID card photo check for a child.</p>
-          ))}
+          ) : null)}
 
         {method === "photo_compare" && (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">

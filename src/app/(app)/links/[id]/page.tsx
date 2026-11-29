@@ -53,11 +53,13 @@ export default async function LinkComparePage({ params }: { params: Promise<{ id
         )}
       </div>
       <div className="enter-fade">
-        <span className={`pill ${link.band === "strong" ? "pill-primary" : "pill-neutral"}`}>{strengthWord(link.band)}</span>
-        <h1 className="mt-2 text-[1.5rem] leading-tight md:text-[1.75rem]">Is this record for this patient?</h1>
-        <p className="mt-1.5 max-w-[80ch] text-[0.875rem] text-muted">{reasonSentence(link)}</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-[1.5rem] leading-tight">Is this record for this patient?</h1>
+          <span className={`pill ${link.band === "strong" ? "pill-primary" : "pill-neutral"}`}>{strengthWord(link.band)}</span>
+        </div>
+        <p className="mt-1 max-w-[110ch] text-[0.875rem] text-muted">{reasonSentence(link)}</p>
 
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-3 flex flex-col gap-3 empty:hidden">
           {link.conflicts.length > 0 && (
             <Banner tone="danger" role="alert" title="Conflict: check carefully before linking.">
               {link.conflicts.map((c) => CONFLICT_TEXT[c] ?? c).join(". ")}.
@@ -84,42 +86,44 @@ export default async function LinkComparePage({ params }: { params: Promise<{ id
           )}
         </div>
 
-        <div className="card mt-4 overflow-hidden max-md:p-4">
+        <div className="card mt-3 overflow-hidden max-md:p-4">
           <CompareTable link={link} />
         </div>
 
-        {record.ok && (
-          <details id="record-details" className="card group mt-4 overflow-hidden">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
-              Record details
-              <span className="kbd hidden md:inline-block">O</span>
-            </summary>
-            <div className="border-t border-line p-4">
-              <SourceRecordView record={record.data} />
-            </div>
-          </details>
-        )}
+        <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start">
+          {record.ok && (
+            <details id="record-details" className="card group min-w-0 overflow-hidden">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                Record details
+                <span className="kbd hidden md:inline-block">O</span>
+              </summary>
+              <div className="border-t border-line p-4">
+                <SourceRecordView record={record.data} />
+              </div>
+            </details>
+          )}
 
-        {link.history.length > 0 && (
-          <section aria-labelledby="hist-h" className="mt-4">
-            <h2 id="hist-h" className="text-base font-bold">
-              History
-            </h2>
-            <ol className="mt-2 flex flex-col gap-1.5 text-[0.9375rem]">
-              {link.history.map((h, i) => (
-                <li key={i} className="flex flex-wrap gap-x-2">
-                  <span className="tabular text-muted">{fmtDateTime(h.at)}</span>
-                  <span className="font-medium">{HISTORY_WORD[h.action] ?? auditLabel(h.action)}</span>
-                  {h.actor && <span>by {h.actor.displayName}</span>}
-                  {h.reason && <span className="text-muted">: {h.reason}</span>}
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
+          {link.history.length > 0 && (
+            <section aria-labelledby="hist-h" className="card min-w-0 px-4 py-3">
+              <h2 id="hist-h" className="text-base font-bold">
+                History
+              </h2>
+              <ol className="mt-1.5 flex flex-col gap-1 text-[0.875rem]">
+                {link.history.map((h, i) => (
+                  <li key={i} className="flex flex-wrap gap-x-2">
+                    <span className="tabular text-muted">{fmtDateTime(h.at)}</span>
+                    <span className="font-medium">{HISTORY_WORD[h.action] ?? auditLabel(h.action)}</span>
+                    {h.actor && <span>by {h.actor.displayName}</span>}
+                    {h.reason && <span className="text-muted">: {h.reason}</span>}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </div>
       </div>
 
-      <div className="h-5" />
+      <div className="h-4" />
       <LinkDecisionBar
           linkId={link.id}
           version={link.version}

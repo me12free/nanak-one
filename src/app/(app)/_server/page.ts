@@ -18,7 +18,8 @@ export async function requireUser(): Promise<PageUser> {
 
 export async function requirePermission(...anyOf: Action[]): Promise<PageUser> {
   const user = await requireUser();
-  if (!anyOf.some((a) => can(user.session.role, a))) redirect("/forbidden");
+  // A page outside this role's work goes to the role's own home instead of a dead end.
+  if (!anyOf.some((a) => can(user.session.role, a))) redirect("/");
   return user;
 }
 

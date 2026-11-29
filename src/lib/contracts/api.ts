@@ -10,6 +10,7 @@ import {
   FlagSeverity,
   GuardianRelation,
   IdFlag,
+  NoPhotoReason,
   IdMethod,
   LinkMethod,
   LinkStatus,
@@ -171,7 +172,7 @@ export const Guardian = z.object({
 });
 export type Guardian = z.infer<typeof Guardian>;
 
-export const IdProfileView = z.object({ flags: z.array(IdFlag), guardians: z.array(Guardian) });
+export const IdProfileView = z.object({ flags: z.array(IdFlag), guardians: z.array(Guardian), noPhotoReason: NoPhotoReason.nullable().optional() });
 export type IdProfileView = z.infer<typeof IdProfileView>;
 
 export const PatientAdmission = z.object({
@@ -550,7 +551,8 @@ export type VerificationOutput = z.infer<typeof VerificationOutput>;
 
 export const IdProfileInput = z
   .object({
-    flags: z.array(IdFlag).max(7),
+    flags: z.array(IdFlag).max(9),
+    noPhotoReason: NoPhotoReason.nullable().optional(),
     guardians: z
       .array(
         z

@@ -12,6 +12,7 @@ export const ID_FLAGS = [
   'hearing_impairment',
   'cognitive_impairment',
   'no_documents',
+  'prefers_no_photo',
 ] as const;
 export type IdFlag = (typeof ID_FLAGS)[number];
 
@@ -88,6 +89,8 @@ export interface IdPlan {
   risk: { level: 'low' | 'high'; reasons: string[] };
   /** Methods that count as a check but can never be the only passing check (face, or an SMS code to a shared phone). */
   supportOnly: IdMethod[];
+  /** Whose phone the SMS code goes to, when the code is offered. */
+  phoneCodeTo?: 'patient' | 'guardian' | null;
 }
 
 export type BiometricKind = 'fingerprint' | 'face' | 'iris';

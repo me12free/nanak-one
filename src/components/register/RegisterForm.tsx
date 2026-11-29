@@ -107,57 +107,59 @@ export function RegisterForm({ checkPath }: { checkPath: string }) {
   );
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
-      <div className="flex min-w-0 flex-col gap-4">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-3">
       <DocumentScan onUse={(fields, doc, r) => applyScan(toFormPatch(fields, doc, r.nationality))} />
-      <form method="post" onSubmit={search} noValidate className="card flex flex-col gap-4 p-4 md:p-5">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <form method="post" onSubmit={search} noValidate className="card flex flex-col gap-3 p-4">
+        <div className="grid gap-3 sm:grid-cols-3">
           {field("givenName", "Given name")}
+          {field("middleNames", "Middle names (optional)")}
           {field("familyName", "Family name")}
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {field("middleNames", "Middle names (optional)")}
-          {field("otherNames", "Other names, comma separated (optional)")}
-        </div>
-        <fieldset>
-          <legend className="label">Sex</legend>
-          <div className="flex flex-wrap gap-x-5">
-            {[
-              ["female", "Female"],
-              ["male", "Male"],
-            ].map(([v, l]) => (
-              <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2">
-                <input type="radio" name="sex" value={v} checked={form.sex === v} onChange={set("sex")} className="size-5 accent-[var(--primary)]" />
-                {l}
-              </label>
-            ))}
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
+          <fieldset>
+            <legend className="label">Sex</legend>
+            <div className="flex flex-wrap gap-x-4">
+              {[
+                ["female", "Female"],
+                ["male", "Male"],
+              ].map(([v, l]) => (
+                <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2">
+                  <input type="radio" name="sex" value={v} checked={form.sex === v} onChange={set("sex")} className="size-5 accent-[var(--primary)]" />
+                  {l}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div>
+            <label htmlFor={`${id}-dob`} className="label">
+              Date of birth
+            </label>
+            {yearOnly ? (
+              <input id={`${id}-dob`} inputMode="numeric" maxLength={4} className="input tabular" value={form.dob} onChange={(e) => setForm((f) => ({ ...f, dob: e.target.value.replace(/\D/g, "").slice(0, 4) }))} />
+            ) : (
+              <input id={`${id}-dob`} type="date" className="input tabular" value={form.dob} onChange={set("dob")} />
+            )}
+            <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.875rem]">
+              <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={yearOnly} onChange={(e) => { setYearOnly(e.target.checked); setForm((f) => ({ ...f, dob: "" })); }} />
+              Only the year is known
+            </label>
           </div>
-        </fieldset>
-        <div>
-          <label htmlFor={`${id}-dob`} className="label">
-            Date of birth
-          </label>
-          {yearOnly ? (
-            <input id={`${id}-dob`} inputMode="numeric" maxLength={4} className="input tabular max-w-[12rem]" value={form.dob} onChange={(e) => setForm((f) => ({ ...f, dob: e.target.value.replace(/\D/g, "").slice(0, 4) }))} />
-          ) : (
-            <input id={`${id}-dob`} type="date" className="input tabular max-w-[14rem]" value={form.dob} onChange={set("dob")} />
-          )}
-          <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.9375rem]">
-            <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={yearOnly} onChange={(e) => { setYearOnly(e.target.checked); setForm((f) => ({ ...f, dob: "" })); }} />
-            Only the year is known
-          </label>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
           {field("phone", "Phone (optional)", { inputMode: "tel" })}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
           {field("nationalId", "National ID (optional)")}
           {field("birthCertificate", "Birth certificate (optional)")}
           {field("shaNumber", "SHA number (optional)")}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {field("otherNames", "Other names, comma separated (optional)")}
+          {field("guardianName", "Guardian's name, for a child (optional)")}
         </div>
         <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.9375rem]">
           <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={noDocs} onChange={(e) => setNoDocs(e.target.checked)} />
           No Kenyan documents (for example a refugee or alien number)
         </label>
-        {field("guardianName", "Guardian's name, for a child (optional)")}
         {error && (
           <p role="alert" className="field-error">
             {error}
@@ -170,16 +172,15 @@ export function RegisterForm({ checkPath }: { checkPath: string }) {
       </form>
       </div>
 
-      <section aria-label="Possible existing patients" aria-live="polite">
+      <section aria-label="Possible existing patients" aria-live="polite" className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
         {!result ? (
-          <div className="card p-5">
-            <p className="eyebrow">Before you create a file</p>
-            <p className="mt-2 font-medium">Search first. The same person may already have a file.</p>
-            <ol className="mt-3 flex flex-col gap-2.5 text-[0.8125rem] text-muted">
+          <div className="card p-4">
+            <p className="font-semibold">No search yet. Matches for this patient show here.</p>
+            <ol className="mt-2 flex flex-col gap-1.5 text-[0.8125rem] text-muted">
               {[
-                "Type the name as the patient says it, with the date of birth if known.",
-                "Matches show here, including other spellings, swapped name order and similar MRNs.",
-                "Open the existing file, or register a new patient only when none of them is this person.",
+                "Scan a document or type the name as the patient says it, with the date of birth.",
+                "Matches include other spellings, swapped name order and similar MRNs.",
+                "Open the existing file; register a new patient only when none of them is this person.",
               ].map((t, i) => (
                 <li key={i} className="flex gap-2.5">
                   <span aria-hidden="true" className="tabular grid size-5 flex-none place-items-center rounded-full bg-primary-tint text-[0.6875rem] font-semibold text-primary">

@@ -182,8 +182,11 @@ async function loadContext(sql: Db): Promise<Ctx> {
   >`
     SELECT a.patient_id, w.name AS ward, a.admitted_at, a.discharged_at FROM admissions a JOIN wards w ON w.id = a.ward_id`;
   const tix = await sql<{ patient_id: string; created_at: Date; point: string }[]>`
-    SELECT t.patient_id, t.created_at, COALESCE(sp.name, t.service_point) AS point
-    FROM queue_tickets t LEFT JOIN service_points sp ON sp.code = t.service_point ORDER BY t.created_at`;
+    SELECT * FROM (
+      SELECT DISTINCT ON (COALESCE(t.visit_id, t.id)) t.patient_id, t.created_at, COALESCE(sp.name, t.service_point) AS point
+      FROM queue_tickets t LEFT JOIN service_points sp ON sp.code = t.service_point
+      ORDER BY COALESCE(t.visit_id, t.id), t.created_at) first_ticket
+    ORDER BY created_at`;
   const appts = await sql<{ patient_id: string; appt_date: string }[]>`SELECT patient_id, appt_date::text AS appt_date FROM appointments`;
   const ctx: Ctx = {
     patients: new Map(pats.map((p) => [p.id, p])),
@@ -214,9 +217,10 @@ async function loadContext(sql: Db): Promise<Ctx> {
 
 async function loadVisits(sql: Db, ctx: Ctx, start: Date, end: Date): Promise<Visit[]> {
   const tix = await sql<{ patient_id: string; created_at: Date; point: string }[]>`
-    SELECT t.patient_id, t.created_at, COALESCE(sp.name, t.service_point) AS point
+    SELECT DISTINCT ON (COALESCE(t.visit_id, t.id)) t.patient_id, t.created_at, COALESCE(sp.name, t.service_point) AS point
     FROM queue_tickets t LEFT JOIN service_points sp ON sp.code = t.service_point
-    WHERE t.created_at >= ${start} AND t.created_at < ${end}`;
+    WHERE t.created_at >= ${start} AND t.created_at < ${end}
+    ORDER BY COALESCE(t.visit_id, t.id), t.created_at`;
   const adms = await sql<{ patient_id: string; admitted_at: Date; ward: string }[]>`
     SELECT a.patient_id, a.admitted_at, w.name AS ward FROM admissions a JOIN wards w ON w.id = a.ward_id
     WHERE a.admitted_at >= ${start} AND a.admitted_at < ${end}`;

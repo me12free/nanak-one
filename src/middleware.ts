@@ -62,7 +62,9 @@ export function middleware(req: NextRequest) {
   }
 
   const hasSession = SESSION_COOKIES.some((c) => req.cookies.has(c));
-  if (!isApi && !hasSession && !PUBLIC_PAGES.includes(pathname) && req.method === 'GET') {
+  // /p/<code> is the patient's own visit pass page: public, and it shows only a ticket number and a QR.
+  const isPublic = PUBLIC_PAGES.includes(pathname) || pathname.startsWith('/p/');
+  if (!isApi && !hasSession && !isPublic && req.method === 'GET') {
     const url = req.nextUrl.clone();
     url.pathname = '/login';
     url.search = pathname === '/' ? '' : `?next=${encodeURIComponent(pathname + search)}`;

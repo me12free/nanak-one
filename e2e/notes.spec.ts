@@ -12,7 +12,7 @@ const SHOTS = path.join(__dirname, "../../ops/qa/notes");
 const fixture = (f: string) => fs.readFileSync(path.join(__dirname, "fixtures/notes", f), "utf8");
 
 test.use({ viewport: { width: 1440, height: 900 } });
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", timeout: 120_000 });
 
 const sql = postgres(env().databaseUrl, { max: 1 });
 let patientId = "";
@@ -30,13 +30,15 @@ test.afterAll(async () => {
 
 async function openNotes(page: Page) {
   await login(page, "doctor", `/patients/${patientId}/notes`);
-  const verify = page.getByRole("heading", { name: /Check|identity|Confirm/i }).first();
-  await expect(page.getByRole("heading", { name: "Clinical notes" }).or(verify)).toBeVisible();
-  if (/\/verify\?/.test(page.url())) {
+  const verifying = await Promise.race([
+    page.waitForURL(/\/verify\?/, { timeout: 30_000 }).then(() => true),
+    page.getByRole("heading", { name: "Clinical notes" }).waitFor({ timeout: 30_000 }).then(() => false),
+  ]);
+  if (verifying) {
     await passIdentityCheck(page, WHO);
     await page.goto(`/patients/${patientId}/notes`);
   }
-  await expect(page.getByRole("heading", { name: "Clinical notes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Clinical notes" })).toBeVisible({ timeout: 30_000 });
 }
 
 async function startConsultation(page: Page): Promise<string> {
@@ -104,6 +106,11 @@ test("consultation note: listen or paste, AI draft, accept, edit, remove, sign, 
   await expect(first.getByRole("tooltip")).toContainText("From the conversation");
   await page.screenshot({ path: path.join(SHOTS, "notes-editor-1440.png") });
   await page.mouse.move(5, 5);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.screenshot({ path: path.join(SHOTS, "notes-editor-1366.png") });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.screenshot({ path: path.join(SHOTS, "notes-editor-768.png") });
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await first.getByRole("button", { name: /^Accept / }).click();
   await expect(first).toHaveAttribute("data-state", "accepted");
@@ -128,7 +135,7 @@ test("consultation note: listen or paste, AI draft, accept, edit, remove, sign, 
   await expect(page.getByTestId("unreviewed-count")).toHaveText("All AI fields reviewed");
   const assessment = page.getByRole("textbox", { name: "Assessment and diagnosis", exact: true });
   if (!(await assessment.inputValue()).trim()) await assessment.fill("Right lower lobe pneumonia");
-  await expect(page.getByTestId("save-state")).toHaveText("All changes saved", { timeout: 15_000 });
+  await expect(page.getByTestId("save-state")).toHaveText("All changes saved", { timeout: 30_000 });
 
   await page.getByRole("button", { name: "Sign note" }).click();
   const dialog = page.getByRole("dialog", { name: "Sign this note" });
@@ -165,6 +172,9 @@ test("a conversation that does not fit the patient raises the wrong-patient bann
   await expect(banner).toContainText("Mrs Kaur");
   await expect(banner.getByRole("link", { name: "Re-check identity" })).toBeVisible();
   await page.screenshot({ path: path.join(SHOTS, "notes-wrong-patient-1440.png") });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.screenshot({ path: path.join(SHOTS, "notes-wrong-patient-1366.png") });
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   const [flag] = await sql<{ id: string; touchpoint: string; severity: string }[]>`
     SELECT f.id, f.touchpoint, f.severity FROM clinical_notes n JOIN consistency_flags f ON f.id = n.flag_id WHERE n.id = ${noteId}`;
@@ -180,7 +190,7 @@ test("a conversation that does not fit the patient raises the wrong-patient bann
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
   await page.setViewportSize({ width: 768, height: 1024 });
-  await page.screenshot({ path: path.join(SHOTS, "notes-wrong-patient-768.png"), fullPage: true });
+  await page.screenshot({ path: path.join(SHOTS, "notes-wrong-patient-768.png") });
 
   await page.getByRole("button", { name: "Discard draft" }).click();
   await page.waitForURL(new RegExp(`/patients/${patientId}/notes$`));
@@ -203,15 +213,15 @@ test("signed note is read-only and can be amended with a reason", async ({ page 
   await expect(page.getByRole("button", { name: "Sign note" })).toHaveCount(0);
   await page.screenshot({ path: path.join(SHOTS, "notes-signed-1440.png") });
   await page.setViewportSize({ width: 768, height: 1024 });
-  await page.screenshot({ path: path.join(SHOTS, "notes-signed-768.png"), fullPage: true });
+  await page.screenshot({ path: path.join(SHOTS, "notes-signed-768.png") });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Amend" }).click();
   const dialog = page.getByRole("dialog", { name: "Amend this note" });
   await dialog.getByLabel("Reason for the amendment").fill("Added the follow-up interval");
   await dialog.getByRole("button", { name: "Start amendment" }).click();
-  await expect(page.getByText("Amendment", { exact: true })).toBeVisible();
+  await expect(page.getByText("Amendment draft", { exact: true })).toBeVisible();
   await page.getByRole("textbox", { name: "Follow-up", exact: true }).fill("Review in 3 days");
-  await expect(page.getByTestId("save-state")).toHaveText("All changes saved", { timeout: 15_000 });
+  await expect(page.getByTestId("save-state")).toHaveText("All changes saved", { timeout: 30_000 });
   await page.getByRole("button", { name: "Sign note" }).click();
   const sign = page.getByRole("dialog", { name: "Sign this note" });
   await sign.getByLabel("I have reviewed this note").check();

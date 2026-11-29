@@ -125,13 +125,14 @@ export function correctDocNumber(raw: string, check: string): string | null {
   return found.size === 1 ? [...found][0] : null;
 }
 
-/** OCR reads the "<" filler after a name as runs of K, L or C; such tokens are filler, not names. */
+/** OCR reads the "<" filler after a name as K, L or C; runs of them, and short ones at the end, are filler, not names. */
 export function cleanName(v: string): string {
-  return v
+  const tokens = v
     .trim()
     .split(/\s+/)
-    .filter((t) => t && !/^[KLC<]{3,}$/.test(t))
-    .join(" ");
+    .filter((t) => t && !/^[KLC<]{3,}$/.test(t));
+  while (tokens.length > 1 && /^[KLC<]{1,2}$/.test(tokens[tokens.length - 1])) tokens.pop();
+  return tokens.join(" ");
 }
 
 function tryParse(lines: string[]) {
@@ -237,7 +238,10 @@ export function td1IdNumber(lines: string[]): { value: string; verified: boolean
   const field15 = lines[0].slice(15, 30);
   const raw = field15.replace(/<+$/, "");
   if (!/^[A-Z0-9]{6,15}$/.test(raw)) return null;
-  if (td1Composite(lines)) return { value: raw, verified: true };
+  // Two misreads (for example O/0 in both the serial and the ID number) can cancel out in the composite sum, so the
+  // composite alone never verifies: the serial must also pass its own check digit as read.
+  const serialOk = mrzCheckDigit(lines[0].slice(5, 14)) === lines[0][14];
+  if (td1Composite(lines)) return { value: raw, verified: serialOk };
   // The composite also covers the card serial, so fix that first with its own check digit.
   let head = lines[0].slice(0, 15);
   const serial = head.slice(5, 14);

@@ -12,8 +12,9 @@ import type {
 } from '@/lib/contracts';
 import { can } from '@/lib/contracts';
 import type { IdentityFacts, IdProfile, StepEvidence, StepResult } from '@/lib/identity';
-import { checkStep, evaluateVerification, idPlan, parseStepValue } from '@/lib/identity';
+import { checkStep, evaluateVerification, idPlan, parseStepValue, riskFor } from '@/lib/identity';
 import { applyIdCardFace, consumeFaceStep, faceAdapter, hasFaceTemplate } from './face';
+import { codeTarget, consumePhoneCode } from './phoneCode';
 import type { Session } from '@/lib/auth/types';
 import { db, type Db, type Tx } from '@/lib/db/client';
 import { writeAudit } from '@/lib/audit';
@@ -32,6 +33,9 @@ const VALIDITY_MIN: Record<VerifContext, number> = {
   med_admin: 10,
   lab_sample: 10,
   imaging: 10,
+  transfusion: 10,
+  discharge: 10,
+  bed_move: 10,
 };
 
 interface IdentityData {
@@ -42,8 +46,8 @@ interface IdentityData {
 async function loadIdentityData(sql: Db, patientId: string): Promise<IdentityData> {
   const core = await loadPatientCore(sql, patientId);
   const p = core.patient;
-  const [ids] = await sql<{ national_id_bidx: Buffer | null; sha_bidx: Buffer | null; phone_bidx: Buffer | null; has_photo: boolean }[]>`
-    SELECT national_id_bidx, sha_bidx, phone_bidx,
+  const [ids] = await sql<{ national_id_bidx: Buffer | null; sha_bidx: Buffer | null; birth_cert_bidx: Buffer | null; phone_bidx: Buffer | null; has_photo: boolean }[]>`
+    SELECT national_id_bidx, sha_bidx, birth_cert_bidx, phone_bidx,
       EXISTS (SELECT 1 FROM patient_photos WHERE patient_id = ${patientId} AND retired_at IS NULL) AS has_photo
     FROM patients WHERE id = ${patientId}`;
   const guardians = await sql<{ guardian_name: string; relation: string; phone_bidx: Buffer | null; mother_mrn: string | null }[]>`
@@ -54,8 +58,10 @@ async function loadIdentityData(sql: Db, patientId: string): Promise<IdentityDat
   const flags = await loadFlags(sql, patientId);
   const age = ageOf(p.dob, p.dob_precision);
   // Under 18 a national ID is never an identifier (policy): it is usually the guardian's and is flagged elsewhere.
+  // A child's document is the birth certificate or birth notification number.
   const minor = age.ageBand === 'neonate_lt_3m' || age.ageBand === 'child';
-  const idDocs = (minor ? [] : [hex(ids.national_id_bidx), hex(ids.sha_bidx)]).filter((x): x is string => !!x);
+  const idDocs = (minor ? [hex(ids.birth_cert_bidx)] : [hex(ids.national_id_bidx), hex(ids.sha_bidx)]).filter((x): x is string => !!x);
+  const sms = await codeTarget(sql, patientId);
   const phones = [hex(ids.phone_bidx), ...guardians.map((g) => hex(g.phone_bidx))].filter((x): x is string => !!x);
   const motherMrn = guardians.find((g) => g.mother_mrn)?.mother_mrn ?? null;
   const name = fullName(p.given_name, p.middle_names, p.family_name);
@@ -72,6 +78,8 @@ async function loadIdentityData(sql: Db, patientId: string): Promise<IdentityDat
         motherLinked: motherMrn !== null,
         guardian: guardians.length > 0,
         biometric: (await faceAdapter.available()) && (await hasFaceTemplate(sql, patientId)),
+        phoneCode: sms.target?.recipient ?? null,
+        phoneShared: sms.shared,
       },
       inNameAlertGroup: core.nameAlert !== null,
     },
@@ -89,7 +97,10 @@ async function loadIdentityData(sql: Db, patientId: string): Promise<IdentityDat
 
 /** queue_call is planned like a chart open inside a name alert group: two identifiers, never the ticket number alone. */
 function planFor(profile: IdProfile, context: VerifContext): IdPlan {
-  if (context === 'queue_call') return { ...idPlan({ ...profile, inNameAlertGroup: true }, 'chart_open'), context: 'queue_call' };
+  if (context === 'queue_call') {
+    const plan = idPlan({ ...profile, inNameAlertGroup: true }, 'chart_open');
+    return { ...plan, context: 'queue_call', risk: riskFor(profile, 'queue_call') };
+  }
   return idPlan(profile, context);
 }
 
@@ -133,7 +144,7 @@ function evidenceFor(step: VerificationStep): StepEvidence | null {
     }
     case 'id_document': {
       const b = step.value ? blindIndex('national_id', step.value) : null;
-      return { method: step.method, valueBidx: b ? b.toString('hex') : '' };
+      return { method: step.method, valueBidx: b ? b.toString('hex') : '', ...(step.dob ? { statedDob: step.dob } : {}) };
     }
     case 'phone_stated': {
       const b = step.value ? blindIndex('phone', step.value) : null;
@@ -175,6 +186,8 @@ export async function submitVerification(s: Session, patientId: string, input: V
         }
       } else if (step.method === 'biometric') {
         outcome = await consumeFaceStep(tx, s, patientId);
+      } else if (step.method === 'phone_code') {
+        outcome = checkStep({ method: 'phone_code', outcome: await consumePhoneCode(tx, s, patientId, step.value) }, facts);
       } else {
         const ev = evidenceFor(step);
         outcome = ev ? checkStep(ev, facts) : 'fail';

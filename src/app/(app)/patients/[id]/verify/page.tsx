@@ -22,6 +22,9 @@ const CONTINUE: Record<string, string> = {
   imaging: "Continue to the imaging check",
   registration: "Continue",
   queue_call: "Back to the queue",
+  transfusion: "Continue to the transfusion check",
+  discharge: "Continue to discharge",
+  bed_move: "Continue the bed move",
 };
 
 export default async function VerifyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
@@ -67,6 +70,7 @@ export default async function VerifyPage({ params, searchParams }: { params: Pro
           next={next}
           canOverride={can(session.role, "identity.override")}
           hasPhoto={patient.data.hasPhoto}
+          noDocuments={patient.data.idProfile.flags.includes("no_documents")}
           continueLabel={CONTINUE[context]}
           confirmSubject={{ patientId: id }}
           aiReview={aiConfig().enabled}

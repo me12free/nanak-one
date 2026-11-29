@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getImpact } from "@/lib/services/impact";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ForbiddenPanel } from "@/components/ui/States";
@@ -56,7 +57,15 @@ export default async function ImpactPage() {
   const w = d.watchdog;
   return (
     <>
-      <PageHeader title="Safety impact" meta={<span className="demo-mark">Synthetic demo data</span>}>
+      <PageHeader title="Safety impact" meta={
+          <>
+            <span className="demo-mark">Synthetic demo data</span>
+            <Link className="link" href="/monitoring">
+              Monitoring and insights: where errors happen and where to act
+            </Link>
+          </>
+        }
+      >
         Counted from this system&apos;s own records{d.from ? ` from ${fmtDateTime(d.from)}` : ""} to {fmtDateTime(d.to)}.
       </PageHeader>
 

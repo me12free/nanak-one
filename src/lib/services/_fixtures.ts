@@ -120,6 +120,8 @@ export const fxPlan: IdPlan = {
   overrideExpected: false,
   overrideAllowed: true,
   notes: ['Two checks are needed before giving medication.'],
+  risk: { level: 'high', reasons: ['medication'] },
+  supportOnly: ['biometric'],
 };
 
 export const fxSummary: StructuredSummary = {

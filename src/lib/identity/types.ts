@@ -19,6 +19,7 @@ export const ID_METHODS = [
   'patient_states_name_dob',
   'id_document',
   'phone_stated',
+  'phone_code',
   'mother_mrn',
   'guardian_confirms',
   'photo_compare',
@@ -27,7 +28,7 @@ export const ID_METHODS = [
 ] as const;
 export type IdMethod = (typeof ID_METHODS)[number];
 
-export const VERIF_CONTEXTS = ['chart_open', 'med_admin', 'lab_sample', 'imaging', 'registration'] as const;
+export const VERIF_CONTEXTS = ['chart_open', 'med_admin', 'lab_sample', 'imaging', 'registration', 'transfusion', 'discharge', 'bed_move'] as const;
 export type VerifContext = (typeof VERIF_CONTEXTS)[number];
 
 export const STEP_OUTCOMES = ['pass', 'fail', 'unavailable', 'skipped'] as const;
@@ -48,6 +49,10 @@ export interface IdProfile {
     motherLinked: boolean;
     guardian: boolean;
     biometric: boolean;
+    /** Whose phone an SMS code goes to; null when no suitable phone is on file. Defaults from `phone` and the age band. */
+    phoneCode?: 'patient' | 'guardian' | null;
+    /** The phone that would receive the code is on file for other patients too (families share phones). */
+    phoneShared?: boolean;
   };
   inNameAlertGroup: boolean;
 }
@@ -79,6 +84,10 @@ export interface IdPlan {
   overrideAllowed: true;
   /** Plain sentences shown to staff above the steps. */
   notes: string[];
+  /** Low risk needs one check; high risk needs two, with the reasons shown to staff. */
+  risk: { level: 'low' | 'high'; reasons: string[] };
+  /** Methods that count as a check but can never be the only passing check (face, or an SMS code to a shared phone). */
+  supportOnly: IdMethod[];
 }
 
 export type BiometricKind = 'fingerprint' | 'face' | 'iris';
@@ -111,8 +120,9 @@ export interface IdentityFacts {
  */
 export type StepEvidence =
   | { method: 'patient_states_name_dob'; statedName: string; statedDob: string }
-  | { method: 'id_document'; valueBidx: string }
+  | { method: 'id_document'; valueBidx: string; statedDob?: string }
   | { method: 'phone_stated'; valueBidx: string }
+  | { method: 'phone_code'; outcome: StepOutcome }
   | { method: 'mother_mrn'; value: string }
   | { method: 'guardian_confirms'; childName: string; childDob: string; guardianName: string }
   | { method: 'photo_compare'; attest: boolean }

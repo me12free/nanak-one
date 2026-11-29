@@ -38,6 +38,10 @@ const Schema = z.object({
   COOKIE_SECURE: bool(true),
   HMIS_HOOK_ENABLED: bool(false),
   HMIS_HOOK_SECRET: z.string().optional().default(''),
+  SMS_PROVIDER: z.enum(['dev_outbox', 'africastalking']).default('dev_outbox'),
+  AT_API_KEY: z.string().optional().default(''),
+  AT_USERNAME: z.string().optional().default(''),
+  AT_SENDER_ID: z.string().max(11).optional().default(''),
 });
 
 export interface Env {
@@ -59,6 +63,7 @@ export interface Env {
   cookieSecure: boolean;
   hmisHookEnabled: boolean;
   hmisHookSecret: string;
+  sms: { provider: 'dev_outbox' | 'africastalking'; atApiKey: string; atUsername: string; atSenderId: string };
 }
 
 export class EnvError extends Error {
@@ -97,6 +102,12 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     if (e.NODE_ENV === 'production' && !e.APP_BASE_URL) bad.add('APP_BASE_URL');
     if (e.NODE_ENV === 'production' && !e.WRISTBAND_KEY) bad.add('WRISTBAND_KEY');
     if (e.HMIS_HOOK_ENABLED && e.HMIS_HOOK_SECRET.length < 32) bad.add('HMIS_HOOK_SECRET');
+    // Checked only when enabled, so the placeholders in .env.example never block the demo outbox.
+    if (e.SMS_PROVIDER === 'africastalking' && (e.AT_API_KEY.length < 20 || PLACEHOLDER.test(e.AT_API_KEY))) bad.add('AT_API_KEY');
+    if (e.SMS_PROVIDER === 'africastalking' && (!e.AT_USERNAME || PLACEHOLDER.test(e.AT_USERNAME))) bad.add('AT_USERNAME');
+    // The demo outbox shows codes on screen; a real deployment must deliver them by SMS.
+    if (e.SMS_PROVIDER === 'dev_outbox' && e.NODE_ENV === 'production' && !e.SEED_DEMO) bad.add('SMS_PROVIDER');
+    if (e.AT_API_KEY && [e.POSTGRES_PASSWORD, e.APP_DB_PASSWORD, e.DATA_ENC_KEY, e.BLIND_INDEX_KEY, e.HMIS_HOOK_SECRET].includes(e.AT_API_KEY)) bad.add('AT_API_KEY');
     if (e.HMIS_HOOK_SECRET && [e.POSTGRES_PASSWORD, e.APP_DB_PASSWORD, e.DATA_ENC_KEY, e.BLIND_INDEX_KEY].includes(e.HMIS_HOOK_SECRET)) bad.add('HMIS_HOOK_SECRET');
   }
   if (bad.size > 0 || !parsed.success) throw new EnvError([...bad].sort());
@@ -124,6 +135,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     cookieSecure: e.COOKIE_SECURE,
     hmisHookEnabled: e.HMIS_HOOK_ENABLED,
     hmisHookSecret: e.HMIS_HOOK_SECRET,
+    sms: { provider: e.SMS_PROVIDER, atApiKey: e.AT_API_KEY, atUsername: e.AT_USERNAME, atSenderId: e.AT_SENDER_ID },
   };
 }
 

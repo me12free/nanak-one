@@ -16,6 +16,7 @@ export function tabsFor(session: Session): Record<PatientTab, boolean> {
     profile: can(session.role, "summary.view"),
     summary: true,
     journey: true,
+    notes: can(session.role, "note.view"),
     records: can(session.role, "summary.view"),
     orders: can(session.role, "order.view"),
     identity: can(session.role, "identity.profile.edit") || can(session.role, "wristband.issue") || can(session.role, "photo.capture"),

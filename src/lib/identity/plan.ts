@@ -48,6 +48,7 @@ const WHY: Record<IdMethod, string> = {
   patient_states_name_dob: 'Ask the patient to say their full name and date of birth. Type what you hear.',
   id_document: 'Type the number from the ID document or birth certificate the patient has with them.',
   phone_stated: 'Ask for the phone number on file. Type what you hear.',
+  phone_code: 'Press "Send code". A 6-digit code goes by SMS to the phone on file. The patient reads it out and you type it.',
   mother_mrn: "Scan or type the hospital number on the mother's wristband.",
   guardian_confirms: "Ask the parent or guardian to say the patient's name and date of birth, and their own name.",
   photo_compare: 'Compare the photo on file with the person in front of you.',
@@ -55,7 +56,7 @@ const WHY: Record<IdMethod, string> = {
   biometric: "Face check: the camera compares the patient's face with the photo on file, on this hospital's server. It never counts on its own.",
 };
 
-const SPOKEN: IdMethod[] = ['patient_states_name_dob', 'phone_stated', 'guardian_confirms'];
+const SPOKEN: IdMethod[] = ['patient_states_name_dob', 'phone_stated', 'phone_code', 'guardian_confirms'];
 
 interface Draft {
   methods: IdMethod[];
@@ -69,11 +70,11 @@ function exclude(d: Draft, method: IdMethod, reason: string): void {
   if (!d.excluded.some((e) => e.method === method)) d.excluded.push({ method, reason });
 }
 
-/** Puts the face check at position `at`, followed by the ID document (face first, then the ID card). */
-function faceThenId(list: readonly IdMethod[], at: number): IdMethod[] {
+/** The face check and the ID card go last: offered, never required while quicker checks remain. Face first, then the card. */
+function faceThenIdLast(list: readonly IdMethod[]): IdMethod[] {
   const rest = list.filter((m) => m !== 'biometric' && m !== 'id_document');
   const tail: IdMethod[] = list.includes('id_document') ? ['biometric', 'id_document'] : ['biometric'];
-  return [...rest.slice(0, at), ...tail, ...rest.slice(at)];
+  return [...rest, ...tail];
 }
 
 function base(profile: IdProfile): Draft {
@@ -96,15 +97,14 @@ function base(profile: IdProfile): Draft {
         d.methods = [...first.filter((m) => d.methods.includes(m)), ...d.methods.filter((m) => !first.includes(m))];
         d.notes.push('Adolescent: the patient states their own name and date of birth first; the parent or guardian confirms second.');
       }
-      d.methods = d.methods.filter((m) => m !== 'biometric');
-      d.methods.splice(d.methods.indexOf('guardian_confirms') + 1, 0, 'biometric');
+      d.methods = faceThenIdLast([...d.methods, 'biometric']);
       d.notes.push('Child: children swap and lose wristband stickers, so never rely on the wristband alone.');
       break;
     case 'adult':
-      d.methods = faceThenId(POLICY.planMethods.adult, 1);
+      d.methods = faceThenIdLast(POLICY.planMethods.adult);
       break;
     case 'elderly':
-      d.methods = faceThenId(POLICY.planMethods.elderly, 1);
+      d.methods = faceThenIdLast(POLICY.planMethods.elderly);
       d.notes.push('Older patient: faces can be harder to match, so the face check uses a stricter threshold.');
       break;
   }
@@ -130,6 +130,7 @@ function applyFlags(d: Draft, profile: IdProfile): void {
   if (has('unconscious_or_emergency')) {
     exclude(d, 'patient_states_name_dob', 'The patient cannot speak for themselves right now.');
     exclude(d, 'phone_stated', 'The patient cannot speak for themselves right now.');
+    exclude(d, 'phone_code', 'The patient cannot read out a code right now.');
     exclude(d, 'mother_mrn', 'Not used for an emergency admission.');
     const order: IdMethod[] = ['second_staff_attest', 'biometric', 'photo_compare', 'id_document', 'guardian_confirms'];
     d.methods = order.filter((m) => !d.excluded.some((e) => e.method === m));
@@ -145,6 +146,7 @@ function applyMissingData(d: Draft, profile: IdProfile): void {
   const missing: [IdMethod, boolean, string][] = [
     ['photo_compare', profile.has.photo, 'No photo on file: take one now (with consent).'],
     ['phone_stated', profile.has.phone, 'No phone number on file.'],
+    ['phone_code', phoneCodeTarget(profile) !== null, minor(profile) ? 'No parent or guardian phone on file to send a code to.' : 'No phone number on file to send a code to.'],
     ['mother_mrn', profile.has.motherLinked, 'No mother linked to this record.'],
     ['guardian_confirms', profile.has.guardian, 'No parent or guardian recorded.'],
     ['id_document', profile.has.nationalId, minor(profile) ? 'No birth certificate or birth notification number on file.' : 'No ID document number on file.'],
@@ -163,6 +165,25 @@ function minor(profile: IdProfile): boolean {
   return profile.ageBand === 'neonate_lt_3m' || profile.ageBand === 'child';
 }
 
+/** Minors and dependents get the code on the guardian's phone, never their own. */
+export function phoneCodeTarget(profile: IdProfile): 'patient' | 'guardian' | null {
+  if (profile.has.phoneCode !== undefined) return profile.has.phoneCode;
+  if (!profile.has.phone) return null;
+  if (minor(profile) || profile.flags.includes('cognitive_impairment')) return profile.has.guardian ? 'guardian' : null;
+  return 'patient';
+}
+
+const CONTEXT_RISK = POLICY.riskRules.highRiskContexts;
+
+/** Routine chart open with no similar name nearby is low risk (one check); everything else is high risk (two). */
+export function riskFor(profile: IdProfile, context: VerifContext | 'queue_call'): IdPlan['risk'] {
+  const reasons: string[] = [];
+  if (profile.flags.includes('unconscious_or_emergency')) reasons.push(POLICY.riskRules.emergency);
+  if (profile.inNameAlertGroup && context !== 'queue_call') reasons.push(POLICY.riskRules.nameAlert);
+  if (context !== 'chart_open' && CONTEXT_RISK[context]) reasons.push(CONTEXT_RISK[context]);
+  return { level: reasons.length ? 'high' : 'low', reasons };
+}
+
 const UNAVAILABLE_WHY: Partial<Record<IdMethod, string>> = {
   biometric: 'Face check not available for this patient: no usable photo on file to compare with. Take a photo (with consent), or use another check.',
 };
@@ -176,12 +197,19 @@ function adaptWhy(method: IdMethod, profile: IdProfile): string {
     if (profile.ageBand === 'elderly') return 'Face check with a stricter match level, then the ID card.';
     return 'Face check, then the ID card. The face is compared with the photo on file on this hospital\'s server; it never counts on its own.';
   }
+  if (method === 'phone_code') {
+    const to = phoneCodeTarget(profile) === 'guardian' ? "the parent or guardian's phone on file. The guardian reads it out" : 'the phone on file. The patient reads it out';
+    const shared = profile.has.phoneShared ? ' This phone is shared with other patients, so the code needs another check alongside it.' : '';
+    return `Press "Send code". A 6-digit code goes by SMS to ${to} and you type it.${shared}`;
+  }
+  if (method === 'id_document' && !minor(profile) && !profile.flags.includes('no_documents') && !profile.flags.includes('unconscious_or_emergency'))
+    return 'Scan the national ID or passport (the code lines are checked), or type the number. If the card has a photo, capture it to compare with the face.';
   if (method === 'phone_stated' && (profile.ageBand === 'neonate_lt_3m' || profile.ageBand === 'child'))
     return 'Ask the parent or guardian for the phone number on file. Type what you hear.';
   if (method === 'id_document' && minor(profile))
-    return 'Type the birth certificate or birth notification number the parent or guardian has with them. Only these two documents count for a child. A birth certificate has no photo, so there is no card photo check.';
+    return 'Scan or type the birth certificate or birth notification number the parent or guardian has with them. Only these two documents count for a child. A birth certificate has no photo, so there is no card photo check.';
   if (method === 'id_document' && profile.flags.includes('no_documents'))
-    return "Type the refugee, alien or passport number from the patient's document. If the UNHCR or alien card has a photo, capture it to compare with the face.";
+    return "Scan the refugee, alien or UNHCR card or the passport, or type the number. If the card has a photo, capture it to compare with the face.";
   if (method === 'id_document' && profile.flags.includes('unconscious_or_emergency'))
     return "Type the number from any ID document found in the patient's belongings.";
   if (method === 'guardian_confirms' && profile.flags.includes('unconscious_or_emergency'))
@@ -200,15 +228,16 @@ export function idPlan(profile: IdProfile, context: VerifContext): IdPlan {
   applyMissingData(d, profile);
 
   const emergency = profile.flags.includes('unconscious_or_emergency');
-  const requiredPasses: 1 | 2 =
-    emergency || context !== 'chart_open' || profile.inNameAlertGroup ? 2 : 1;
+  const risk = riskFor(profile, context);
+  const requiredPasses: 1 | 2 = risk.level === 'high' ? 2 : 1;
+  const supportOnly: IdMethod[] = ['biometric', ...(profile.has.phoneShared && d.methods.includes('phone_code') ? (['phone_code'] as IdMethod[]) : [])];
   if (context === 'chart_open' && profile.inNameAlertGroup)
     d.notes.unshift('Another patient nearby has a similar name. Two checks are needed.');
 
   const methods: PlanMethod[] = d.methods.map((method) => ({ method, why: adaptWhy(method, profile) }));
-  // A newborn face check is advice only, and a face check never counts alone, so neither adds to the methods that can reach the required passes.
+  // A newborn face check is advice only. Support-only methods count towards the passes but at least one other method must pass.
   const countable = methods.filter((m) => m.method !== 'biometric').length + (profile.ageBand !== 'neonate_lt_3m' && methods.some((m) => m.method === 'biometric') ? 1 : 0);
-  const enoughMethods = countable >= requiredPasses && methods.some((m) => m.method !== 'biometric');
+  const enoughMethods = countable >= requiredPasses && methods.some((m) => !supportOnly.includes(m.method));
   if (!enoughMethods)
     d.notes.push(
       `Only ${methods.length} of the ${requiredPasses} checks needed can be done. Complete what you can, then override with a reason.`,
@@ -226,5 +255,7 @@ export function idPlan(profile: IdProfile, context: VerifContext): IdPlan {
     overrideExpected: emergency,
     overrideAllowed: true,
     notes: d.notes,
+    risk,
+    supportOnly,
   };
 }

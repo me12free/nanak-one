@@ -2,8 +2,15 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, ran
 import { env } from '@/lib/env';
 
 const VERSION = 0x01;
-export type FieldPurpose = 'phone' | 'national_id' | 'sha_number' | 'photo' | 'face';
+export type FieldPurpose = 'phone' | 'national_id' | 'sha_number' | 'photo' | 'face' | 'sms' | 'birth_cert';
 export type IdentifierKind = 'phone' | 'national_id' | 'sha_number';
+
+let phoneCodeKeyCache: Buffer | undefined;
+/** Separate HMAC key for one-time SMS codes, so a code hash can never be compared with any other stored value. */
+export function phoneCodeKey(): Buffer {
+  phoneCodeKeyCache ??= Buffer.from(hkdfSync('sha256', env().dataEncKey, Buffer.alloc(0), 'phone-code-v1', 32));
+  return phoneCodeKeyCache;
+}
 
 let photoKeyCache: Buffer | undefined;
 let faceKeyCache: Buffer | undefined;

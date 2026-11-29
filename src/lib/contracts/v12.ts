@@ -156,3 +156,18 @@ export type JourneyOutput = z.infer<typeof JourneyOutput>;
 
 export const ServicePointList = z.array(z.object({ code: z.string(), name: z.string(), waiting: z.number().int() }));
 export type ServicePointList = z.infer<typeof ServicePointList>;
+
+/* SMS one-time identity code. The code itself never appears in any response or log. */
+
+export const PhoneCodeSentOutput = z.object({
+  sentTo: z.string(),
+  recipient: z.enum(['patient', 'guardian']),
+  expiresAt: z.string(),
+  demoOutbox: z.boolean(),
+});
+export type PhoneCodeSentOutput = z.infer<typeof PhoneCodeSentOutput>;
+
+export const SmsOutboxOutput = z.object({
+  messages: z.array(z.object({ id: z.string(), toMasked: z.string(), body: z.string(), createdAt: z.string() })),
+});
+export type SmsOutboxOutput = z.infer<typeof SmsOutboxOutput>;

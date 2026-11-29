@@ -28,13 +28,13 @@ export const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
-export const roleT = pgEnum('role_t', ['nurse', 'doctor', 'records_clerk', 'lab', 'admin', 'auditor']);
+export const roleT = pgEnum('role_t', ['nurse', 'doctor', 'records_clerk', 'lab', 'admin', 'auditor', 'pharmacist']);
 export const sexT = pgEnum('sex_t', ['female', 'male', 'other', 'unknown']);
 export const dobPrecT = pgEnum('dob_prec_t', ['day', 'month', 'year', 'unknown']);
 export const originT = pgEnum('origin_t', ['registration', 'ward', 'lab', 'pharmacy', 'radiology', 'outpatient', 'order_entry']);
 export const linkStatusT = pgEnum('link_status_t', ['candidate', 'confirmed', 'rejected', 'undone']);
 export const bandT = pgEnum('band_t', ['strong', 'possible']);
-export const verifContextT = pgEnum('verif_context_t', ['chart_open', 'med_admin', 'lab_sample', 'imaging', 'registration']);
+export const verifContextT = pgEnum('verif_context_t', ['chart_open', 'med_admin', 'lab_sample', 'imaging', 'registration', 'queue_call', 'transfusion', 'discharge', 'bed_move']);
 export const verifResultT = pgEnum('verif_result_t', ['verified', 'failed', 'overridden']);
 export const orderKindT = pgEnum('order_kind_t', ['medication', 'lab', 'imaging']);
 export const watchdogVerdictT = pgEnum('watchdog_verdict_t', ['pass', 'warn', 'block', 'hard_stop']);
@@ -106,6 +106,8 @@ export const patients = pgTable(
     nationalIdBidx: bytea('national_id_bidx'),
     shaNumberEnc: bytea('sha_number_enc'),
     shaBidx: bytea('sha_bidx'),
+    birthCertEnc: bytea('birth_cert_enc'),
+    birthCertBidx: bytea('birth_cert_bidx'),
     isTemporary: boolean('is_temporary').notNull().default(false),
     createdAt: ts('created_at').notNull().defaultNow(),
     updatedAt: ts('updated_at').notNull().defaultNow(),

@@ -10,6 +10,9 @@ import { Banner } from "@/components/ui/Banner";
 import { IconCheck, IconCross, IconDash, IconShield, IconStop, IconCamera, IconUser } from "@/components/icons";
 import { fmtTime } from "@/components/format";
 import { FaceCheck } from "./FaceCheck";
+import { PhoneCodeField } from "./PhoneCode";
+import { DocumentScan } from "@/components/register/DocumentScan";
+import type { DocType } from "@/lib/docscan/extract";
 import { ReviewAsk } from "./ReviewAsk";
 
 type Collected = VerificationStep & { skipped?: boolean; at?: number };
@@ -36,6 +39,7 @@ const PROMPT: Record<IdMethod, string> = {
   patient_states_name_dob: 'Ask: "What is your full name and date of birth?" Type exactly what the patient says. Do not read the name out.',
   id_document: "Ask for the national ID or birth certificate and type the number printed on it.",
   phone_stated: "Ask the patient or guardian to say their phone number. Type what you hear.",
+  phone_code: 'Press "Send code". Ask the patient or guardian to read out the 6-digit code that arrives by SMS, and type it.',
   mother_mrn: "Read the MRN from the mother's own wristband, or scan it.",
   guardian_confirms: "Ask the guardian to say the child's full name, the child's date of birth and their own name.",
   photo_compare: "Compare the photo with the patient in front of you. This is your own visual check; the separate Face check step compares a camera picture with this photo on the hospital's server.",
@@ -52,6 +56,7 @@ export function VerifyStepper({
   next,
   canOverride,
   hasPhoto,
+  noDocuments = false,
   continueLabel,
   confirmSubject,
   aiReview = false,
@@ -64,6 +69,7 @@ export function VerifyStepper({
   next: string;
   canOverride: boolean;
   hasPhoto: boolean;
+  noDocuments?: boolean;
   continueLabel: string;
   confirmSubject?: ConfirmSubject;
   aiReview?: boolean;
@@ -120,8 +126,9 @@ export function VerifyStepper({
     const nowAnswered = all.filter((s) => !s.skipped).length;
     const nextIndex = index + 1;
     setIndex(nextIndex);
-    // A face check never counts alone, so it cannot complete the check by itself.
-    if (!step.skipped && nowAnswered >= plan.requiredPasses && all.some((s) => !s.skipped && s.method !== "biometric")) void submit(all);
+    // A face check (or a code sent to a shared phone) never counts alone, so it cannot complete the check by itself.
+    const supportOnly = plan.supportOnly ?? ["biometric"];
+    if (!step.skipped && nowAnswered >= plan.requiredPasses && all.some((s) => !s.skipped && !supportOnly.includes(s.method))) void submit(all);
   }
 
   const doneUrl = (out: VerificationOutput) => {
@@ -146,6 +153,15 @@ export function VerifyStepper({
               The patient cannot answer. Use the checks below. An override with a reason is expected and is listed for review.
             </Banner>
           </div>
+        )}
+
+        {plan.risk && phase.kind === "collect" && (
+          <p
+            className={`mb-3 inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-sm font-semibold ${plan.risk.level === "low" ? "border-success/40 bg-success-bg text-success-text" : "border-warn-edge bg-warn-bg text-warn-text"}`}
+          >
+            <IconShield size={16} />
+            {plan.risk.level === "low" ? "Quick check (low risk)" : `Two checks (high risk: ${plan.risk.reasons.join(", ")})`}
+          </p>
         )}
 
         <ol aria-label="Progress" className="mb-4 flex flex-wrap gap-2">
@@ -174,6 +190,7 @@ export function VerifyStepper({
               patientId={patientId}
               hasPhoto={hasPhoto}
               cardPhoto={plan.ageBand === "adult" || plan.ageBand === "elderly"}
+              docTypes={scanTypes(plan, noDocuments)}
               canSkip={remainingMethods > 1 || answered > 0}
               onRecord={record}
             />
@@ -294,6 +311,13 @@ export function VerifyStepper({
   );
 }
 
+/** Adults scan the national ID or passport (MRZ), children the birth certificate or notification, refugees their card or passport. */
+function scanTypes(plan: IdPlan, noDocuments: boolean): DocType[] {
+  if (noDocuments) return ["refugee_card", "passport"];
+  if (plan.ageBand === "child" || plan.ageBand === "neonate_lt_3m") return ["birth_certificate", "birth_notification"];
+  return ["national_id", "passport"];
+}
+
 function PlanPanel({ plan, index, steps }: { plan: IdPlan; index: number; steps: Collected[] }) {
   return (
     <aside aria-label="Identity check plan" className="card p-4 lg:sticky lg:top-20">
@@ -375,6 +399,7 @@ function StepCard({
   patientId,
   hasPhoto,
   cardPhoto,
+  docTypes,
   canSkip,
   onRecord,
 }: {
@@ -384,6 +409,7 @@ function StepCard({
   patientId: string;
   hasPhoto: boolean;
   cardPhoto: boolean;
+  docTypes: DocType[];
   canSkip: boolean;
   onRecord: (s: Collected) => void;
 }) {
@@ -398,6 +424,8 @@ function StepCard({
   const [attest, setAttest] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cardOpen, setCardOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [scanned, setScanned] = useState<{ dob?: string; verified: boolean } | null>(null);
   const errId = `${formId}-err`;
 
   const dobValid = yearOnly ? /^\d{4}$/.test(dob) : /^\d{4}-\d{2}-\d{2}$/.test(dob);
@@ -412,6 +440,8 @@ function StepCard({
       case "phone_stated":
       case "mother_mrn":
         return value.trim().length >= 3;
+      case "phone_code":
+        return /^\d{6}$/.test(value);
       case "second_staff_attest":
         return username.trim().length > 0 && password.length > 0 && attest;
       default:
@@ -431,8 +461,10 @@ function StepCard({
       case "guardian_confirms":
         return onRecord({ method, name: name.trim(), dob, guardianName: guardianName.trim() });
       case "id_document":
+        return onRecord({ method, value: value.trim(), ...(scanned?.dob ? { dob: scanned.dob } : {}) });
       case "phone_stated":
       case "mother_mrn":
+      case "phone_code":
         return onRecord({ method, value: value.trim() });
       case "second_staff_attest":
         return onRecord({ method, attest: true, secondStaff: { username: username.trim(), password } });
@@ -525,18 +557,55 @@ function StepCard({
           </>
         )}
 
+        {method === "phone_code" && <PhoneCodeField patientId={patientId} code={value} onCode={setValue} />}
+
+        {method === "id_document" && (
+          <div>
+            {scanOpen ? (
+              <DocumentScan
+                startOpen
+                types={docTypes}
+                intro="Read on this computer only. The photo is not saved or sent anywhere."
+                useLabel="Use this number"
+                onClose={() => setScanOpen(false)}
+                onUse={(fields) => {
+                  const number = fields.find((f) => f.key === "nationalId" || f.key === "passportNumber" || f.key === "refugeeNumber" || f.key === "birthCertificate");
+                  const dob = fields.find((f) => f.key === "dob");
+                  if (number) setValue(number.value);
+                  setScanned({ dob: dob?.verified ? dob.value : undefined, verified: !!number?.verified });
+                  setScanOpen(false);
+                }}
+              />
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={() => setScanOpen(true)}>
+                <IconCamera size={18} />
+                Scan the document
+              </button>
+            )}
+            {scanned && (
+              <p role="status" className="mt-2 text-sm text-muted">
+                {scanned.verified ? "Number read from the code lines and checked." : "Number read from the document: check it against the document."}
+                {scanned.dob ? " The date of birth on the document is checked too." : ""}
+              </p>
+            )}
+          </div>
+        )}
+
         {(method === "id_document" || method === "phone_stated" || method === "mother_mrn") && (
           <div>
             <label htmlFor={`${formId}-value`} className="label">
-              {method === "id_document" ? "Number on the document" : method === "phone_stated" ? "Phone number, as said" : "Mother's MRN"}
+              {method === "id_document" ? "Number on the document (scanned or typed)" : method === "phone_stated" ? "Phone number, as said" : "Mother's MRN"}
             </label>
             <input
               id={`${formId}-value`}
               className="input tabular max-w-sm"
               inputMode={method === "phone_stated" ? "tel" : "text"}
               value={value}
-              onChange={(e) => setValue(e.target.value)}
-              autoFocus
+              onChange={(e) => {
+                setValue(e.target.value);
+                if (method === "id_document") setScanned(null);
+              }}
+              autoFocus={method !== "id_document"}
               autoComplete="off"
               spellCheck={false}
             />
@@ -625,8 +694,8 @@ function StepCard({
 
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
         {canSkip && method !== "photo_compare" && (
-          <button type="button" className="btn btn-ghost" onClick={() => onRecord({ method, skipped: true })}>
-            Can&apos;t do this check
+          <button type="button" className="btn btn-secondary" onClick={() => onRecord({ method, skipped: true })}>
+            Skip, use another check
           </button>
         )}
         {method === "photo_compare" ? (

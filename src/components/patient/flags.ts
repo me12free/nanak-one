@@ -13,6 +13,7 @@ export const METHOD_LABEL: Record<string, string> = {
   patient_states_name_dob: "Patient states name and date of birth",
   id_document: "ID document number",
   phone_stated: "Phone number on file",
+  phone_code: "SMS code to the phone on file",
   mother_mrn: "Mother's wristband MRN",
   guardian_confirms: "Guardian confirms",
   photo_compare: "Compare photo on file",
@@ -24,6 +25,7 @@ export const METHOD_SHORT: Record<string, string> = {
   patient_states_name_dob: "Name and date of birth",
   id_document: "ID document",
   phone_stated: "Phone number",
+  phone_code: "SMS code",
   mother_mrn: "Mother's MRN",
   guardian_confirms: "Guardian",
   photo_compare: "Photo",
@@ -45,4 +47,7 @@ export const CONTEXT_LABEL: Record<string, string> = {
   imaging: "Imaging",
   registration: "Registration",
   queue_call: "Arrival at the desk",
+  transfusion: "Blood transfusion",
+  discharge: "Discharge",
+  bed_move: "Bed move",
 };

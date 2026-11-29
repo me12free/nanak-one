@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const ROLES = ['nurse', 'doctor', 'records_clerk', 'lab', 'admin', 'auditor'] as const;
+export const ROLES = ['nurse', 'doctor', 'records_clerk', 'lab', 'pharmacist', 'admin', 'auditor'] as const;
 export const Role = z.enum(ROLES);
 export type Role = z.infer<typeof Role>;
 
@@ -22,7 +22,7 @@ export type Band = z.infer<typeof Band>;
 export const LinkMethod = z.enum(['engine', 'manual', 'origin']);
 export type LinkMethod = z.infer<typeof LinkMethod>;
 
-export const VerifContext = z.enum(['chart_open', 'med_admin', 'lab_sample', 'imaging', 'registration', 'queue_call']);
+export const VerifContext = z.enum(['chart_open', 'med_admin', 'lab_sample', 'imaging', 'registration', 'queue_call', 'transfusion', 'discharge', 'bed_move']);
 export type VerifContext = z.infer<typeof VerifContext>;
 
 export const VerifResult = z.enum(['verified', 'failed', 'overridden']);
@@ -74,6 +74,7 @@ export const IdMethod = z.enum([
   'patient_states_name_dob',
   'id_document',
   'phone_stated',
+  'phone_code',
   'mother_mrn',
   'guardian_confirms',
   'photo_compare',
@@ -142,6 +143,10 @@ export const ACTIONS = [
   'impact.view',
   'admission.transfer',
   'admission.discharge',
+  'monitoring.view',
+  'note.view',
+  'note.write',
+  'visit.view',
 ] as const;
 export const Action = z.enum(ACTIONS);
 export type Action = z.infer<typeof Action>;
@@ -161,6 +166,9 @@ export const AUDIT_ACTIONS = [
   'identity.face',
   'identity.face_suspected_replay',
   'identity.id_face',
+  'identity.phone_code_sent',
+  'identity.phone_code_verified',
+  'identity.phone_code_failed',
   'face.enrol',
   'face.remove',
   'identity.profile_update',
@@ -214,6 +222,33 @@ export const AUDIT_ACTIONS = [
   'ai.handover',
   'ai.discharge_summary',
   'ai.verification_review',
+  'monitoring.view',
+  'monitoring.export',
+  'monitoring.insights',
+  'note.create',
+  'note.save',
+  'note.ai_draft',
+  'note.identity_cue',
+  'note.sign',
+  'note.amend',
+  'note.discard',
+  'visit.start',
+  'visit.advance',
+  'visit.transfer',
+  'visit.complete',
+  'visit.left',
+  'visit.cancel',
+  'visit.priority',
+  'queue.recall',
+  'queue.not_here',
+  'queue.missed',
+  'queue.return',
+  'queue.arrived',
+  'queue.identity_failed',
+  'queue.skip',
+  'queue.pause',
+  'queue.resume',
+  'queue.settings',
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof AuditAction>;
@@ -241,6 +276,7 @@ export const ErrorCode = z.enum([
   'unsupported_media_type',
   'payload_too_large',
   'conflict',
+  'delivery_failed',
   'internal_error',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;

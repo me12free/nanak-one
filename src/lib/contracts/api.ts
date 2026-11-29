@@ -61,7 +61,7 @@ export type UserRef = z.infer<typeof UserRef>;
 export const LoginInput = z.object({ username: z.string().trim().toLowerCase().min(1).max(64), password: z.string().min(1).max(256) }).strict();
 export type LoginInput = z.infer<typeof LoginInput>;
 
-export const DEMO_LOGIN_ROLES = ['nurse', 'doctor', 'records_clerk', 'lab', 'admin', 'auditor'] as const;
+export const DEMO_LOGIN_ROLES = ['nurse', 'doctor', 'records_clerk', 'lab', 'pharmacist', 'admin', 'auditor'] as const;
 export const DemoLoginInput = z.object({ role: z.enum(DEMO_LOGIN_ROLES) }).strict();
 export type DemoLoginInput = z.infer<typeof DemoLoginInput>;
 

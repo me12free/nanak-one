@@ -57,6 +57,8 @@ export const IdPlan = z.object({
   overrideExpected: z.boolean(),
   overrideAllowed: z.literal(true),
   notes: z.array(z.string()),
+  risk: z.object({ level: z.enum(['low', 'high']), reasons: z.array(z.string()) }),
+  supportOnly: z.array(IdMethod),
 });
 export type IdPlan = z.infer<typeof IdPlan>;
 

@@ -685,6 +685,7 @@ From `src/lib/contracts/permissions.ts`. Anything not listed is denied. Every AP
 | `duplicate.decide` |  | Yes | Yes |  |  |  |
 | `case_review.run` |  | Yes | Yes |  |  |  |
 | `impact.view` |  | Yes | Yes |  | Yes | Yes |
+| `monitoring.view` |  | Yes | Yes |  | Yes | Yes |
 | `import.run` |  |  | Yes |  | Yes |  |
 | `audit.view` |  |  |  |  | Yes | Yes |
 | `users.manage` |  |  |  |  | Yes |  |
@@ -788,6 +789,8 @@ Across about 13 million scored pairs, the engine proposed 2 wrong pairs, both in
 - Pairwise metrics weigh large clusters more heavily.
 
 The in-app **Safety impact** page (`/impact`) shows live counts (blocks, checks, links confirmed, duplicates and flags) together with these accuracy figures.
+
+The **Monitoring and insights** page (`/monitoring`) maps every guard block, consistency flag, failed identity or face check, duplicate pair and undone link onto the patient's handoffs H1 to H13 (registration to discharge), with rates per 100 outpatient visits or admissions, causes, detection method, time to decision, a patient journey grid by hospital number tail, a rule-based "Where to act" panel, an optional Claude summary that receives aggregated numbers only, and CSV and PDF exports without patient-level data. `npm run demo:history` adds 30 days of synthetic, tagged history (patients `DEMO-H...`) and a SIMULATED before and after baseline (`data/monitoring/baseline.json`).
 
 ---
 

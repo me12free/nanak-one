@@ -1,0 +1,150 @@
+[
+  {
+    "file": "id-front-DEMO-000401.png",
+    "type": "national_id_front",
+    "pick": "National ID, Front",
+    "mrn": "DEMO-000401",
+    "truth": {
+      "givenName": "Mary",
+      "middleNames": "Wanjiku",
+      "familyName": "Kamau",
+      "sex": "female",
+      "dob": "1990-05-12",
+      "nationalId": "IDDEMO1101"
+    }
+  },
+  {
+    "file": "id-back-DEMO-000401.png",
+    "type": "national_id",
+    "pick": "National ID, Back",
+    "mrn": "DEMO-000401",
+    "truth": {
+      "givenName": "Mary",
+      "middleNames": "Wanjiku",
+      "familyName": "Kamau",
+      "sex": "female",
+      "dob": "1990-05-12",
+      "nationalId": "IDDEMO1101"
+    }
+  },
+  {
+    "file": "id-front-DEMO-000417.png",
+    "type": "national_id_front",
+    "pick": "National ID, Front",
+    "mrn": "DEMO-000417",
+    "truth": {
+      "givenName": "Mohamed",
+      "familyName": "Ahmed",
+      "sex": "male",
+      "dob": "1958-10-11",
+      "nationalId": "IDDEMO1002"
+    }
+  },
+  {
+    "file": "id-back-DEMO-000417.png",
+    "type": "national_id",
+    "pick": "National ID, Back",
+    "mrn": "DEMO-000417",
+    "truth": {
+      "givenName": "Mohamed",
+      "familyName": "Ahmed",
+      "sex": "male",
+      "dob": "1958-10-11",
+      "nationalId": "IDDEMO1002"
+    }
+  },
+  {
+    "file": "id-front-DEMO-000302.png",
+    "type": "national_id_front",
+    "pick": "National ID, Front",
+    "mrn": "DEMO-000302",
+    "truth": {
+      "givenName": "Gurpreet",
+      "familyName": "Kaur",
+      "sex": "female",
+      "dob": "1955-02-17",
+      "nationalId": "IDDEMO1004"
+    }
+  },
+  {
+    "file": "id-back-DEMO-000302.png",
+    "type": "national_id",
+    "pick": "National ID, Back",
+    "mrn": "DEMO-000302",
+    "truth": {
+      "givenName": "Gurpreet",
+      "familyName": "Kaur",
+      "sex": "female",
+      "dob": "1955-02-17",
+      "nationalId": "IDDEMO1004"
+    }
+  },
+  {
+    "file": "passport-DEMO-000233.png",
+    "type": "passport",
+    "pick": "Passport",
+    "mrn": "DEMO-000233",
+    "truth": {
+      "givenName": "Mohammed",
+      "familyName": "Ahmed",
+      "sex": "male",
+      "dob": "1971-02-03",
+      "passportNumber": "AK0233001"
+    }
+  },
+  {
+    "file": "birth-certificate-DEMO-000407.png",
+    "type": "birth_certificate",
+    "pick": "Birth certificate",
+    "mrn": "DEMO-000407",
+    "truth": {
+      "givenName": "Kevin",
+      "familyName": "Omondi",
+      "dob": "2019-08-14",
+      "sex": "male",
+      "birthCertificate": "9900407",
+      "guardianName": "Beatrice Achieng Omondi"
+    }
+  },
+  {
+    "file": "birth-notification-DEMO-000407.png",
+    "type": "birth_notification",
+    "pick": "Birth notification",
+    "mrn": "DEMO-000407",
+    "truth": {
+      "givenName": "Kevin",
+      "familyName": "Omondi",
+      "dob": "2019-08-14",
+      "sex": "male",
+      "birthCertificate": "9910407",
+      "guardianName": "Beatrice Achieng Omondi"
+    }
+  },
+  {
+    "file": "sha-card-DEMO-000401.png",
+    "type": "sha_card",
+    "pick": "SHA or NHIF card",
+    "mrn": "DEMO-000401",
+    "truth": {
+      "givenName": "Mary",
+      "middleNames": "Wanjiku",
+      "familyName": "Kamau",
+      "shaNumber": "SHADEMO2101",
+      "dob": "1990-05-12",
+      "sex": "female"
+    }
+  },
+  {
+    "file": "refugee-card-DEMO-000708.png",
+    "type": "refugee_card",
+    "pick": "Refugee or alien card",
+    "mrn": "DEMO-000708",
+    "truth": {
+      "givenName": "Odhiambo",
+      "familyName": "Moses",
+      "sex": "male",
+      "dob": "1990-03-03",
+      "nationalId": "RD0708001"
+    }
+  }
+]

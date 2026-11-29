@@ -6,7 +6,7 @@ export type PolicyGroup = (typeof POLICY_GROUPS)[number];
 
 export const IDENTIFIERS = [
   'name_and_dob_stated', 'national_id', 'birth_certificate', 'sha_number', 'refugee_or_alien_id', 'passport', 'phone',
-  'guardian_phone', 'mother_mrn', 'guardian_confirms', 'photo', 'second_staff', 'temporary_alias', 'biometric',
+  'guardian_phone', 'sms_code', 'mother_mrn', 'guardian_confirms', 'photo', 'second_staff', 'temporary_alias', 'biometric',
 ] as const;
 export type Identifier = (typeof IDENTIFIERS)[number];
 
@@ -28,6 +28,8 @@ export interface IdentifierPolicy {
   identifiers: Record<Identifier, { label: string; method: IdMethod | null }>;
   groups: Record<PolicyGroup, GroupPolicy>;
   planMethods: Record<AgeBand, IdMethod[]>;
+  riskRules: { lowRisk: string; highRiskContexts: Record<string, string>; nameAlert: string; emergency: string };
+  smsCode: { digits: number; expiresMinutes: number; maxAttempts: number; sendsPerPatientPer10Min: number; sendsPerStaffPer10Min: number; sharedPhone: string };
 }
 
 /** The identifier policy is data (policy.json) so the hospital can review and change it without code changes. */

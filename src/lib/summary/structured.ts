@@ -93,7 +93,7 @@ export function buildStructuredSummary(
         r.id,
         r.admission.admittedAt,
       );
-    } else if (r.origin === 'radiology' || r.origin === 'outpatient') {
+    } else if (r.origin === 'radiology' || r.origin === 'outpatient' || r.notes.some((n) => n.kind === 'clinical_note')) {
       events.add(`ev-${r.id}`, r.title, r.id, r.recordedAt);
     }
   }

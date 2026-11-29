@@ -47,7 +47,7 @@ async function main() {
     await tx.unsafe(`GRANT USAGE ON SCHEMA public TO ${APP_ROLE}`);
     await tx.unsafe(`GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO ${APP_ROLE}`);
     await tx.unsafe(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${APP_ROLE}`);
-    await tx.unsafe(`GRANT DELETE ON sessions, login_attempts, patient_guardians, face_templates TO ${APP_ROLE}`);
+    await tx.unsafe(`GRANT DELETE ON sessions, login_attempts, patient_guardians, face_templates, sms_outbox TO ${APP_ROLE}`);
     await tx.unsafe(`REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM ${APP_ROLE}`);
     await tx.unsafe(`REVOKE ALL ON schema_migrations FROM ${APP_ROLE}`);
   });

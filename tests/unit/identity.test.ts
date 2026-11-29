@@ -89,10 +89,10 @@ describe('idPlan invariants over every age band, flag and context', () => {
 
 describe('idPlan base orders', () => {
   it.each<[AgeBand, IdMethod[]]>([
-    ['neonate_lt_3m', ['mother_mrn', 'guardian_confirms', 'phone_stated', 'second_staff_attest', 'biometric']],
-    ['child', ['guardian_confirms', 'biometric', 'patient_states_name_dob', 'phone_stated', 'photo_compare', 'id_document']],
-    ['adult', ['patient_states_name_dob', 'biometric', 'id_document', 'phone_stated', 'photo_compare']],
-    ['elderly', ['photo_compare', 'biometric', 'id_document', 'patient_states_name_dob', 'guardian_confirms', 'phone_stated']],
+    ['neonate_lt_3m', ['mother_mrn', 'guardian_confirms', 'phone_code', 'phone_stated', 'second_staff_attest', 'biometric']],
+    ['child', ['guardian_confirms', 'phone_code', 'patient_states_name_dob', 'phone_stated', 'photo_compare', 'biometric', 'id_document']],
+    ['adult', ['patient_states_name_dob', 'phone_code', 'phone_stated', 'photo_compare', 'biometric', 'id_document']],
+    ['elderly', ['patient_states_name_dob', 'phone_code', 'photo_compare', 'guardian_confirms', 'phone_stated', 'biometric', 'id_document']],
   ])('%s', (band, expected) => {
     expect(methodsOf(idPlan(profile(band), 'chart_open'))).toEqual(expected);
   });
@@ -117,14 +117,14 @@ describe('idPlan base orders', () => {
 describe('idPlan flag combinations', () => {
   it('elderly + no_fingerprint + visual_impairment: spoken first, face check kept (fingerprints do not affect it), photo kept', () => {
     const p = idPlan(profile('elderly', ['no_fingerprint', 'visual_impairment']), 'med_admin');
-    expect(methodsOf(p)).toEqual(['patient_states_name_dob', 'guardian_confirms', 'phone_stated', 'photo_compare', 'biometric', 'id_document']);
+    expect(methodsOf(p)).toEqual(['patient_states_name_dob', 'phone_code', 'guardian_confirms', 'phone_stated', 'photo_compare', 'biometric', 'id_document']);
     expect(p.excluded.map((e) => e.method)).not.toContain('biometric');
     expect(p.notes.join(' ')).toMatch(/Never ask the patient to read or check the wristband/);
     expect(p.requiredPasses).toBe(2);
   });
   it('newborn without a linked mother falls back to guardian, phone and second staff', () => {
     const p = idPlan(profile('neonate_lt_3m', [], { has: { ...fullHas, motherLinked: false } }), 'med_admin');
-    expect(methodsOf(p)).toEqual(['guardian_confirms', 'phone_stated', 'second_staff_attest', 'biometric']);
+    expect(methodsOf(p)).toEqual(['guardian_confirms', 'phone_code', 'phone_stated', 'second_staff_attest', 'biometric']);
     expect(p.excluded.find((e) => e.method === 'mother_mrn')?.reason).toMatch(/No mother linked/);
     expect(p.enoughMethods).toBe(true);
   });
@@ -158,7 +158,8 @@ describe('idPlan flag combinations', () => {
   });
   it('cognitive impairment without guardian has no guardian step', () => {
     const p = idPlan(profile('adult', ['cognitive_impairment'], { has: { ...fullHas, guardian: false } }), 'med_admin');
-    expect(methodsOf(p)).toEqual(['biometric', 'id_document', 'phone_stated', 'photo_compare']);
+    expect(methodsOf(p)).toEqual(['phone_stated', 'photo_compare', 'biometric', 'id_document']);
+    expect(p.excluded.find((e) => e.method === 'phone_code')?.reason).toMatch(/No phone number on file to send a code to/);
   });
   it('missing photo and phone are excluded with reasons; biometric is shown as not available, never counted', () => {
     const p = idPlan(profile('adult', [], { has: { ...fullHas, photo: false, phone: false, biometric: false } }), 'chart_open');
@@ -187,7 +188,7 @@ describe('idPlan flag combinations', () => {
   });
   it('no Kenyan documents: id_document asks for the refugee, alien or passport number', () => {
     const p = idPlan(profile('adult', ['no_documents']), 'med_admin');
-    expect(p.methods.find((m) => m.method === 'id_document')?.why).toMatch(/refugee, alien or passport/);
+    expect(p.methods.find((m) => m.method === 'id_document')?.why).toMatch(/refugee, alien or UNHCR card or the passport/);
     expect(p.notes.join(' ')).toMatch(/Never ask for a Kenyan national ID/);
   });
   it('chart_open in a name alert group needs two checks', () => {

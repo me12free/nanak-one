@@ -24,7 +24,8 @@
     "face:enrol": "tsx --env-file=.env --conditions=react-server scripts/face-enrol.ts",
     "face:eval": "tsx scripts/face-eval.ts",
     "photos:normalize": "tsx scripts/photos-normalize.ts",
-    "demo:journey": "tsx --env-file=.env --conditions=react-server scripts/demo-journey.ts"
+    "demo:journey": "tsx --env-file=.env --conditions=react-server scripts/demo-journey.ts",
+    "demo:history": "tsx --env-file=.env scripts/monitoring-history.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -32,9 +33,12 @@
     "@fontsource/roboto-mono": "^5.3.0",
     "@fontsource/yantramanav": "^5.3.0",
     "@node-rs/argon2": "^2.2.2",
+    "@react-pdf/renderer": "^4.9.2",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@zxing/browser": "^0.2.1",
     "double-metaphone": "^2.0.1",
     "drizzle-orm": "^0.45.4",
+    "mrz": "^5.0.2",
     "next": "15.5",
     "onnxruntime-node": "^1.31.1",
     "postgres": "^3.4.9",
@@ -43,6 +47,7 @@
     "react-dom": "19.1.0",
     "server-only": "^0.0.1",
     "talisman": "^1.1.6",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

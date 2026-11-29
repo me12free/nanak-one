@@ -5,6 +5,7 @@ import { api } from "@/components/api";
 import { Banner } from "@/components/ui/Banner";
 import { IconCamera, IconCheck, IconCross } from "@/components/icons";
 import type { FaceCheckOutput } from "@/lib/face/contracts";
+import { CaptureSource, type CaptureError } from "@/components/ui/CaptureSource";
 
 export type FaceMode = "live" | "card";
 
@@ -58,7 +59,95 @@ export function resultText(out: FaceCheckOutput, mode: FaceMode): { tone: "succe
   };
 }
 
-export function FaceCheck({
+function jpegBase64(src: HTMLCanvasElement, width: number): string {
+  const c = document.createElement("canvas");
+  const scale = Math.min(1, width / src.width);
+  c.width = Math.round(src.width * scale);
+  c.height = Math.round(src.height * scale);
+  c.getContext("2d")?.drawImage(src, 0, 0, c.width, c.height);
+  const url = c.toDataURL("image/jpeg", 0.85);
+  c.width = 0;
+  src.width = 0;
+  return url.slice(url.indexOf(",") + 1);
+}
+
+/** The ID card photo: camera or an uploaded photo of the card, compared on the server and never stored. */
+function CardPhotoCheck({ patientId, onResult }: { patientId: string; onResult: (out: FaceCheckOutput | null) => void }) {
+  const resultRef = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<Phase>({ kind: "ready" });
+  const [captureError, setCaptureError] = useState<CaptureError | null>(null);
+
+  useEffect(() => {
+    if (phase.kind === "done" || phase.kind === "error") resultRef.current?.focus();
+  }, [phase.kind]);
+
+  async function check(canvas: HTMLCanvasElement) {
+    setCaptureError(null);
+    setPhase({ kind: "checking" });
+    const res = await api<FaceCheckOutput>(`/api/patients/${patientId}/id-face`, { body: { image: jpegBase64(canvas, 640) } });
+    setPhase(res.ok ? { kind: "done", out: res.data } : { kind: "error", message: res.message });
+  }
+
+  const done = phase.kind === "done" ? phase.out : null;
+  const text = done ? resultText(done, "card") : null;
+  const final = done && done.outcome !== "inconclusive";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <p className="font-semibold">Check the photo on the ID card</p>
+        <p className="text-[0.8125rem] text-muted">The picture is compared on this hospital&apos;s server and then deleted. It is never saved.</p>
+      </div>
+      {!final && phase.kind !== "checking" && (
+        <CaptureSource
+          aspect={1.586}
+          maxSide={1280}
+          hint="Hold the ID card flat, photo side up, filling most of the frame."
+          uploadLabel="Upload a photo of the card"
+          onCapture={(c) => void check(c)}
+          onError={setCaptureError}
+        />
+      )}
+      {phase.kind === "checking" && (
+        <p role="status" className="text-sm text-muted">
+          Comparing the photo
+        </p>
+      )}
+      {captureError && (
+        <Banner tone="warn" title={captureError.title}>
+          {captureError.body}
+        </Banner>
+      )}
+      {(phase.kind === "done" || phase.kind === "error") && (
+        <div ref={resultRef} tabIndex={-1} role="status" aria-live="polite" data-testid="face-result-card" data-outcome={done?.outcome ?? "error"} data-advisory={done?.advisory ? "true" : "false"}>
+          {text ? (
+            <Banner tone={text.tone} title={text.title}>
+              {text.body}
+            </Banner>
+          ) : (
+            <Banner tone="danger" title="The check could not be done">
+              {phase.kind === "error" ? phase.message : ""}
+            </Banner>
+          )}
+        </div>
+      )}
+      {final && (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button type="button" className="btn btn-primary" onClick={() => onResult(done)}>
+            {done.outcome === "match" && !done.advisory ? <IconCheck size={18} /> : <IconCross size={18} />}
+            {done.outcome === "match" && !done.advisory ? "Use this result" : "Record result"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function FaceCheck(props: { patientId: string; mode: FaceMode; onResult: (out: FaceCheckOutput | null) => void }) {
+  return props.mode === "card" ? <CardPhotoCheck patientId={props.patientId} onResult={props.onResult} /> : <LiveFaceCheck {...props} />;
+}
+
+function LiveFaceCheck({
   patientId,
   mode,
   onResult,

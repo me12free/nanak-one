@@ -1,0 +1,9 @@
+{
+  "simulated": true,
+  "generatedAt": "2026-11-29T00:29:55.375Z",
+  "days": 14,
+  "visits": 763,
+  "errorsAtLabOrPharmacy": 43,
+  "reachedPatient": 39,
+  "method": "SIMULATED, not measured: 14 synthetic days before the checks were switched on, with the same visit volume and the same lab, pharmacy and medication error rate as the synthetic history, no holds, and 10% of errors found later by audit."
+}

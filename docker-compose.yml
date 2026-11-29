@@ -37,6 +37,11 @@ services:
       # Off unless set; when HMIS_HOOK_ENABLED=true the app refuses to start without a valid HMIS_HOOK_SECRET.
       HMIS_HOOK_ENABLED: ${HMIS_HOOK_ENABLED:-false}
       HMIS_HOOK_SECRET: ${HMIS_HOOK_SECRET:-}
+      # dev_outbox is refused in production unless SEED_DEMO=true; with africastalking the app refuses to start without AT_API_KEY and AT_USERNAME.
+      SMS_PROVIDER: ${SMS_PROVIDER:-dev_outbox}
+      AT_USERNAME: ${AT_USERNAME:-}
+      AT_API_KEY: ${AT_API_KEY:-}
+      AT_SENDER_ID: ${AT_SENDER_ID:-}
       EVAL_DIR: /app/data/eval
       NEXT_TELEMETRY_DISABLED: "1"
       NODE_ENV: production

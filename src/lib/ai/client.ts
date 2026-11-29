@@ -44,7 +44,7 @@ export interface CallDeps {
 
 export interface AiLogEntry {
   requestId: string | null;
-  kind: 'summary' | 'explain' | 'case_review' | 'verification_review';
+  kind: 'summary' | 'explain' | 'case_review' | 'verification_review' | 'insights' | 'note';
   outcome: 'ok' | AiFallbackReason;
   model: string;
   latencyMs: number;
@@ -72,7 +72,7 @@ function errorReason(err: unknown): AiFallbackReason {
  * the deterministic view. Never throws.
  */
 export async function callStructured<S extends z.ZodType>(
-  kind: 'summary' | 'explain' | 'case_review' | 'verification_review',
+  kind: 'summary' | 'explain' | 'case_review' | 'verification_review' | 'insights' | 'note',
   schema: S,
   system: string,
   userContent: string,

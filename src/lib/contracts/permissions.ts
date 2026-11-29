@@ -21,6 +21,9 @@ export const MATRIX: Readonly<Record<Role, readonly Action[]>> = {
     'flag.view',
     'queue.call',
     'admission.transfer',
+    'note.view',
+    'note.write',
+    'visit.view',
   ],
   doctor: [
     'ward.view',
@@ -47,8 +50,13 @@ export const MATRIX: Readonly<Record<Role, readonly Action[]>> = {
     'flag.resolve',
     'case_review.run',
     'impact.view',
+    'monitoring.view',
     'admission.transfer',
     'admission.discharge',
+    'note.view',
+    'note.write',
+    'queue.call',
+    'visit.view',
   ],
   records_clerk: [
     'ward.view',
@@ -70,7 +78,9 @@ export const MATRIX: Readonly<Record<Role, readonly Action[]>> = {
     'queue.call',
     'case_review.run',
     'impact.view',
+    'monitoring.view',
     'admission.transfer',
+    'visit.view',
   ],
   lab: [
     'patient.search',
@@ -83,9 +93,11 @@ export const MATRIX: Readonly<Record<Role, readonly Action[]>> = {
     'watchdog.override',
     'flag.view',
     'queue.call',
+    'visit.view',
   ],
-  admin: ['import.run', 'audit.view', 'users.manage', 'impact.view'],
-  auditor: ['watchdog.review', 'audit.view', 'impact.view'],
+  pharmacist: ['patient.search', 'identity.verify', 'photo.view', 'order.view', 'order.act.medication', 'flag.view', 'queue.call', 'visit.view'],
+  admin: ['import.run', 'audit.view', 'users.manage', 'impact.view', 'monitoring.view'],
+  auditor: ['watchdog.review', 'audit.view', 'impact.view', 'monitoring.view', 'visit.view'],
 };
 
 export function can(role: Role, action: Action): boolean {

@@ -95,6 +95,7 @@ const DEMO_USERNAME: Record<DemoLoginInput['role'], string> = {
   doctor: 'doctor.demo',
   records_clerk: 'clerk.demo',
   lab: 'lab.demo',
+  pharmacist: 'pharmacist.demo',
   admin: 'admin.demo',
   auditor: 'auditor.demo',
 };

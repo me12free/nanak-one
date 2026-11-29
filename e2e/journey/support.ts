@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { passIdentityCheck } from "../helpers";
 
 type Ident = { mrn?: string; rawName: string; rawDob: string; phone?: string; nationalId?: string; givenName?: string; middleNames?: string; familyName?: string };
 type Rec = { origin: string; identity: Ident };
@@ -31,6 +32,9 @@ function byName(name: string) {
 }
 
 export const MARY = byName("Mary Wanjiku Njoroge");
+export const MOVED = person("DEMO-000604");
+export const FOLLOW_UP = person("DEMO-001229");
+export const GOLDEN = person("DEMO-000417");
 export const MOHAMMED_AHMED = byName("Mohammed Ahmed");
 export const OPD = "OPD-GENERAL";
 export const QUEUE_PAIR = [byName("Mohammed Ali"), byName("Muhammad Ali")].filter((p) => queue.tickets.some((t) => t.servicePoint === OPD && t.mrn === p.mrn));
@@ -108,4 +112,27 @@ export async function findLinkItem(page: Page, originRef?: string): Promise<Link
 /** The shared dev server can take well over the default timeout to load a page under parallel testers. */
 export async function settled(page: Page) {
   await expect(page.getByRole("status").filter({ hasText: /^Loading/ })).toHaveCount(0, { timeout: 45_000 });
+}
+
+/** Opens a chart the way staff do: the identity check first, then its continue link, which carries the check to the chart. */
+export async function openChart(page: Page, patientId: string, who: { name: string; dob: string; nationalId?: string; phone?: string }, tab = "") {
+  const target = `/patients/${patientId}${tab}`;
+  await page.goto(target);
+  if (/\/verify\?/.test(page.url())) {
+    await settled(page);
+    await passIdentityCheck(page, who);
+    await page.getByRole("status").filter({ hasText: /Identity confirmed/ }).getByRole("link").first().click();
+  }
+  await expect(page).toHaveURL(new RegExp(`${target}(\\?|$)`));
+}
+
+/** Clicks until the request goes out: a click that lands before hydration does nothing on the dev server. */
+export async function clickForResponse(page: Page, click: () => Promise<void>, url: RegExp, tries = 4) {
+  for (let i = 0; i < tries; i++) {
+    const res = page.waitForResponse((r) => url.test(r.url()) && r.request().method() === "POST", { timeout: 20_000 }).catch(() => null);
+    await click();
+    const r = await res;
+    if (r) return r;
+  }
+  throw new Error(`no POST to ${url} after ${tries} clicks`);
 }

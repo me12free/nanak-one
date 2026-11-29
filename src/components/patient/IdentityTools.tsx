@@ -1,14 +1,15 @@
 "use client";
 
+import { CaptureSource, type CaptureError } from "@/components/ui/CaptureSource";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { IdFlag, IdProfileView, WristbandOutput } from "@/lib/contracts";
 import { api } from "@/components/api";
 import { useToast } from "@/components/ui/Toast";
 import { Dialog } from "@/components/ui/Dialog";
 import { FLAG_LABEL } from "./flags";
 import { PatientPhoto } from "./PatientPhoto";
-import { IconCamera, IconWristband } from "@/components/icons";
+import { IconWristband } from "@/components/icons";
 import { fmtDate } from "@/components/format";
 
 const ALL_FLAGS: IdFlag[] = ["no_fingerprint", "visual_impairment", "hearing_impairment", "non_verbal", "cognitive_impairment", "unconscious_or_emergency", "no_id"];
@@ -115,95 +116,37 @@ function FlagsCard({ patientId, profile, canEdit }: { patientId: string; profile
   );
 }
 
-async function downscale(file: File): Promise<{ mime: "image/jpeg"; dataBase64: string }> {
-  const bmp = await createImageBitmap(file);
-  const w = Math.min(480, bmp.width);
-  const h = Math.round((bmp.height * w) / bmp.width);
+/** Patient photos are stored small: 480 px wide JPEG under about 290 KB. */
+function toJpeg(src: HTMLCanvasElement): { mime: "image/jpeg"; dataBase64: string } {
+  const w = Math.min(480, src.width);
   const canvas = document.createElement("canvas");
   canvas.width = w;
-  canvas.height = h;
-  canvas.getContext("2d")?.drawImage(bmp, 0, 0, w, h);
+  canvas.height = Math.round((src.height * w) / src.width);
+  canvas.getContext("2d")?.drawImage(src, 0, 0, canvas.width, canvas.height);
   let q = 0.85;
   let url = canvas.toDataURL("image/jpeg", q);
   while (url.length > 390_000 && q > 0.4) {
     q -= 0.15;
     url = canvas.toDataURL("image/jpeg", q);
   }
+  canvas.width = 0;
+  src.width = 0;
   return { mime: "image/jpeg", dataBase64: url.split(",")[1] ?? "" };
-}
-
-function LiveCamera({ onShot }: { onShot: (dataBase64: string) => void }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const [state, setState] = useState<"starting" | "live" | "error">("starting");
-  const [message, setMessage] = useState("");
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new DOMException("no camera", window.isSecureContext ? "NotFoundError" : "SecurityError");
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" } });
-        if (cancelled) return stream.getTracks().forEach((t) => t.stop());
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play().catch(() => undefined);
-        }
-        setState("live");
-      } catch (e) {
-        const name = e instanceof DOMException ? e.name : "";
-        setMessage(
-          !window.isSecureContext || name === "SecurityError"
-            ? "The camera only works on a secure (https) address. Choose a photo file instead."
-            : name === "NotAllowedError"
-              ? "Camera permission was refused. Allow the camera in the browser, or choose a photo file."
-              : "The camera could not start. Choose a photo file instead.",
-        );
-        setState("error");
-      }
-    })();
-    return () => {
-      cancelled = true;
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-    };
-  }, []);
-  function capture() {
-    const v = videoRef.current;
-    if (!v || !v.videoWidth) return;
-    const c = document.createElement("canvas");
-    const w = Math.min(480, v.videoWidth);
-    c.width = w;
-    c.height = Math.round((v.videoHeight * w) / v.videoWidth);
-    c.getContext("2d")?.drawImage(v, 0, 0, c.width, c.height);
-    const url = c.toDataURL("image/jpeg", 0.85);
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    onShot(url.slice(url.indexOf(",") + 1));
-  }
-  if (state === "error") return <p role="alert" className="field-error">{message}</p>;
-  return (
-    <div className="flex flex-col gap-2">
-      <video ref={videoRef} muted playsInline aria-label="Camera preview" className="aspect-[4/3] w-full max-w-[18rem] -scale-x-100 rounded-xl border border-line bg-surface-2 object-cover" />
-      <button type="button" className="btn btn-primary w-fit" disabled={state !== "live"} onClick={capture}>
-        <IconCamera size={18} />
-        Capture photo
-      </button>
-    </div>
-  );
 }
 
 function PhotoCard({ patientId, hasPhoto, bedLabel, canCapture }: { patientId: string; hasPhoto: boolean; bedLabel: string | null; canCapture: boolean }) {
   const [shot, setShot] = useState<string | null>(null);
-  const [camOpen, setCamOpen] = useState(false);
+  const [captureError, setCaptureError] = useState<CaptureError | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removed, setRemoved] = useState(false);
   const [removeReason, setRemoveReason] = useState("");
-  const [file, setFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const toast = useToast();
   const router = useRouter();
   const id = useId();
+  const onFile = !removed && (hasPhoto || version > 0);
   async function remove() {
     setBusy(true);
     const res = await api(`/api/patients/${patientId}/photo`, { method: "DELETE", body: { reason: removeReason.trim() } });
@@ -217,69 +160,74 @@ function PhotoCard({ patientId, hasPhoto, bedLabel, canCapture }: { patientId: s
     } else toast.push({ tone: "error", message: "Not removed. Try again." });
   }
   async function upload() {
-    if ((!file && !shot) || !consent) return;
+    if (!shot || !consent) return;
     setBusy(true);
-    try {
-      const img = shot ? { mime: "image/jpeg" as const, dataBase64: shot } : await downscale(file!);
-      const res = await api(`/api/patients/${patientId}/photo`, { body: { ...img, consentRecorded: true } });
-      if (res.ok) {
-        toast.push({ tone: "success", message: "Photo saved. The old photo is retired." });
-        setFile(null);
-        setShot(null);
-        setCamOpen(false);
-        setRemoved(false);
-        setConsent(false);
-        setVersion((v) => v + 1);
-        router.refresh();
-      } else toast.push({ tone: "error", message: res.status === 413 ? "The photo is too large." : "Photo not saved. Try again." });
-    } catch {
-      toast.push({ tone: "error", message: "This file could not be read as a photo." });
-    } finally {
-      setBusy(false);
-    }
+    const res = await api(`/api/patients/${patientId}/photo`, { body: { mime: "image/jpeg", dataBase64: shot, consentRecorded: true } });
+    setBusy(false);
+    if (res.ok) {
+      toast.push({ tone: "success", message: "Photo saved. The old photo is retired." });
+      setShot(null);
+      setRemoved(false);
+      setConsent(false);
+      setVersion((v) => v + 1);
+      router.refresh();
+    } else toast.push({ tone: "error", message: res.status === 413 ? "The photo is too large." : "Photo not saved. Try again." });
   }
   return (
     <section className="card p-4 md:p-5" aria-labelledby="photo-h">
       <h2 id="photo-h" className="text-lg font-bold">
         Photo on file
       </h2>
+      <p className="text-[0.8125rem] text-muted">Taken only with consent. Kept in this hospital&apos;s system and used only to check identity.</p>
       <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
-        <PatientPhoto key={version} patientId={patientId} hasPhoto={!removed && (hasPhoto || version > 0)} bedLabel={bedLabel} size={120} alt="Photo on file" />
+        <PatientPhoto key={version} patientId={patientId} hasPhoto={onFile} bedLabel={bedLabel} size={120} alt="Photo on file" />
         <div className="min-w-0 flex-1 text-[0.9375rem]">
-          {!removed && (hasPhoto || version > 0) ? (
+          {onFile ? (
             <p className="text-muted">Staff compare this photo with the patient during identity checks, and the face check compares the camera picture with it on this hospital&apos;s server.</p>
           ) : (
             <p className="font-semibold">No photo on file: take one now (with consent).</p>
           )}
           {canCapture && (
             <div className="mt-3 flex flex-col gap-3">
-              {camOpen && !shot ? (
-                <LiveCamera onShot={(b64) => setShot(b64)} />
-              ) : !shot ? (
-                <button type="button" className="btn btn-primary w-fit" onClick={() => setCamOpen(true)}>
-                  <IconCamera size={18} />
-                  Take photo with the camera (with consent)
-                </button>
-              ) : (
-                <p className="text-muted">Photo captured. Confirm consent to save it.</p>
-              )}
-              <label htmlFor={id} className="btn btn-secondary w-fit cursor-pointer">
-                <IconCamera size={18} />
-                {file ? "Choose a different photo file" : "Choose a photo file"}
+              <p className="label mb-0">{onFile ? "Replace the photo" : "Take a photo"}</p>
+              <label className="flex min-h-11 cursor-pointer items-start gap-2.5">
+                <input type="checkbox" className="mt-0.5 size-5 flex-none accent-[var(--primary)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+                The patient or guardian agreed to the photo.
               </label>
-              <input id={id} type="file" accept="image/*" capture="user" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              {(file || shot) && (
-                <>
-                  <label className="flex min-h-11 cursor-pointer items-start gap-2.5">
-                    <input type="checkbox" className="mt-0.5 size-5 flex-none accent-[var(--primary)]" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                    The patient or guardian agreed to the photo.
-                  </label>
-                  <button type="button" className="btn btn-primary w-fit" disabled={!consent || busy} onClick={() => void upload()}>
-                    {busy ? "Saving" : "Save photo"}
-                  </button>
-                </>
+              {shot ? (
+                <div className="flex flex-col gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`data:image/jpeg;base64,${shot}`} alt="New photo, not saved yet" className="aspect-[3/4] w-full max-w-[12rem] rounded-xl border border-line object-cover" />
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <button type="button" className="btn btn-primary" disabled={!consent || busy} onClick={() => void upload()}>
+                      {busy ? "Saving" : "Save photo"}
+                    </button>
+                    <button type="button" className="btn btn-secondary" onClick={() => setShot(null)}>
+                      Retake
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <CaptureSource
+                  aspect={0.75}
+                  facing="user"
+                  disabled={!consent}
+                  maxSide={1280}
+                  hint="Face the patient towards the camera, in good light, with nothing covering the face."
+                  onCapture={(c) => {
+                    setCaptureError(null);
+                    setShot(toJpeg(c).dataBase64);
+                  }}
+                  onError={setCaptureError}
+                />
               )}
-              {!removed && (hasPhoto || version > 0) && (
+              {!consent && !shot && <p className="hint">Tick consent first to use the camera or upload a photo.</p>}
+              {captureError && (
+                <p role="alert" className="field-error">
+                  {captureError.title} {captureError.body}
+                </p>
+              )}
+              {onFile && (
                 <button type="button" className="btn btn-danger-outline w-fit" onClick={() => setRemoveOpen(true)}>
                   Remove photo and face data
                 </button>

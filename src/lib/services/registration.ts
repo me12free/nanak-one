@@ -25,6 +25,8 @@ export async function checkRegistration(s: Session, input: RegistrationCheckInpu
   const age = ageBandFor(dob.date, dob.precision, now);
   const bidx = (kind: 'phone' | 'national_id' | 'sha_number', v: string | undefined) => (v ? hex(blindIndex(kind, v)) : null);
   const docId = input.nationalId ?? input.birthCertificate;
+  // A child's birth certificate is stored apart from the national ID column; compare against it when that is what was given.
+  const byBirthCert = !input.nationalId && !!input.birthCertificate;
 
   const provided: Identifier[] = ['name_and_dob_stated'];
   if (input.nationalId) provided.push('national_id');
@@ -38,7 +40,8 @@ export async function checkRegistration(s: Session, input: RegistrationCheckInpu
 
   const rows = await sql<IdxRow[]>`
     SELECT p.id, p.mrn, p.given_name, p.middle_names, p.family_name, p.other_names, p.dob::text AS dob, p.dob_precision, p.sex,
-           p.national_id_bidx, p.sha_bidx, p.phone_bidx, w.code AS ward_code, a.bed_label
+           ${byBirthCert ? sql`COALESCE(p.birth_cert_bidx, p.national_id_bidx)` : sql`p.national_id_bidx`} AS national_id_bidx,
+           p.sha_bidx, p.phone_bidx, w.code AS ward_code, a.bed_label
     FROM patients p LEFT JOIN admissions a ON a.patient_id = p.id AND a.discharged_at IS NULL LEFT JOIN wards w ON w.id = a.ward_id`;
   const byId = new Map(rows.map((r) => [r.id, r]));
   const check = registrationCheck(

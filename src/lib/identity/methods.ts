@@ -35,8 +35,14 @@ export function checkStep(e: StepEvidence, facts: IdentityFacts): StepOutcome {
       if (dob === 'unavailable') return 'unavailable';
       return bestName(e.statedName, facts.names) >= STATED_NAME_MIN && dob === 'pass' ? 'pass' : 'fail';
     }
-    case 'id_document':
-      return inList(e.valueBidx, facts.idDocumentBidxs);
+    case 'id_document': {
+      const doc = inList(e.valueBidx, facts.idDocumentBidxs);
+      if (doc !== 'pass' || !e.statedDob) return doc;
+      // A date of birth read from the document must agree too; a record without a DOB cannot contradict it.
+      return dobAgrees(e.statedDob, facts) === 'fail' ? 'fail' : 'pass';
+    }
+    case 'phone_code':
+      return e.outcome;
     case 'phone_stated':
       return inList(e.valueBidx, facts.phoneBidxs);
     case 'mother_mrn': {
@@ -76,9 +82,10 @@ export function evaluateVerification(plan: IdPlan, steps: StepResult[]): Verific
   });
   const passes = normalized.filter((s) => s.outcome === 'pass').length;
   const anyFail = normalized.some((s) => s.outcome === 'fail');
+  // A face match, or a code sent to a phone other patients share, supports identity but is never the only proof.
+  const supportOnly = new Set<IdMethod>(plan.supportOnly ?? ['biometric']);
   return {
-    // A face match supports identity but is never the only proof.
-    result: !anyFail && passes >= plan.requiredPasses && normalized.some((s) => s.outcome === 'pass' && s.method !== 'biometric') ? 'verified' : 'failed',
+    result: !anyFail && passes >= plan.requiredPasses && normalized.some((s) => s.outcome === 'pass' && !supportOnly.has(s.method)) ? 'verified' : 'failed',
     passes,
     requiredPasses: plan.requiredPasses,
     steps: normalized,

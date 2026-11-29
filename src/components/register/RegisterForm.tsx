@@ -10,6 +10,8 @@ import { CONFLICT_TEXT, strengthWord } from "@/components/links/CompareTable";
 import { IconCheck, IconSearch, IconUser } from "@/components/icons";
 import type { RegistrationCheckOutput } from "@/lib/contracts";
 import { useToast } from "@/components/ui/Toast";
+import { DocumentScan } from "@/components/register/DocumentScan";
+import { toFormPatch, type FormPatch } from "@/lib/docscan/mapping";
 
 type Result = RegistrationCheckOutput;
 
@@ -44,6 +46,15 @@ export function RegisterForm({ checkPath }: { checkPath: string }) {
     setForm((f) => ({ ...f, [k]: e.target.value }));
     setResult(null);
   };
+
+  function applyScan(patch: FormPatch) {
+    setForm((f) => ({ ...f, ...patch.values }));
+    if (patch.values.dob) setYearOnly(false);
+    if (patch.noKenyanDocuments) setNoDocs(true);
+    setResult(null);
+    setError(null);
+    toast.push({ tone: "success", message: "Details added. Check each one against the document." });
+  }
 
   const opt = (v: string) => (v.trim() ? v.trim() : undefined);
   const body = () => ({
@@ -97,6 +108,8 @@ export function RegisterForm({ checkPath }: { checkPath: string }) {
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-4">
+      <DocumentScan onUse={(fields, doc, r) => applyScan(toFormPatch(fields, doc, r.nationality))} />
       <form method="post" onSubmit={search} noValidate className="card flex flex-col gap-4 p-4 md:p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           {field("givenName", "Given name")}
@@ -155,6 +168,7 @@ export function RegisterForm({ checkPath }: { checkPath: string }) {
           Search before creating
         </button>
       </form>
+      </div>
 
       <section aria-label="Possible existing patients" aria-live="polite">
         {!result ? (

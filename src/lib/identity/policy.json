@@ -24,6 +24,7 @@
     "refugee_or_alien_id": { "label": "UNHCR or alien registration number", "method": "id_document" },
     "passport": { "label": "Passport number", "method": "id_document" },
     "phone": { "label": "Phone number on file", "method": "phone_stated" },
+    "sms_code": { "label": "One-time code sent by SMS to the phone on file", "method": "phone_code" },
     "guardian_phone": { "label": "Parent or guardian's phone number", "method": "phone_stated" },
     "mother_mrn": { "label": "Mother's hospital number", "method": "mother_mrn" },
     "guardian_confirms": { "label": "Parent or guardian states the name and date of birth", "method": "guardian_confirms" },
@@ -90,10 +91,33 @@
       ]
     }
   },
+  "riskRules": {
+    "lowRisk": "A routine chart open for a patient with no similar name nearby needs one check.",
+    "highRiskContexts": {
+      "med_admin": "medication",
+      "transfusion": "transfusion",
+      "lab_sample": "lab sample",
+      "imaging": "imaging",
+      "discharge": "discharge",
+      "bed_move": "bed move",
+      "registration": "registration",
+      "queue_call": "calling from the queue"
+    },
+    "nameAlert": "similar name nearby",
+    "emergency": "emergency patient"
+  },
+  "smsCode": {
+    "digits": 6,
+    "expiresMinutes": 5,
+    "maxAttempts": 3,
+    "sendsPerPatientPer10Min": 3,
+    "sendsPerStaffPer10Min": 10,
+    "sharedPhone": "When the phone on file belongs to more than one patient, the code never counts as the only passing check."
+  },
   "planMethods": {
-    "neonate_lt_3m": ["mother_mrn", "guardian_confirms", "phone_stated", "second_staff_attest"],
-    "child": ["guardian_confirms", "patient_states_name_dob", "phone_stated", "photo_compare", "id_document"],
-    "adult": ["patient_states_name_dob", "id_document", "phone_stated", "photo_compare", "biometric"],
-    "elderly": ["photo_compare", "id_document", "patient_states_name_dob", "guardian_confirms", "phone_stated", "biometric"]
+    "neonate_lt_3m": ["mother_mrn", "guardian_confirms", "phone_code", "phone_stated", "second_staff_attest"],
+    "child": ["guardian_confirms", "phone_code", "patient_states_name_dob", "phone_stated", "photo_compare", "id_document"],
+    "adult": ["patient_states_name_dob", "phone_code", "phone_stated", "photo_compare", "id_document", "biometric"],
+    "elderly": ["patient_states_name_dob", "phone_code", "photo_compare", "guardian_confirms", "phone_stated", "id_document", "biometric"]
   }
 }

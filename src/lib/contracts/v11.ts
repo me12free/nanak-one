@@ -134,7 +134,7 @@ export type ConsistencyRunOutput = z.infer<typeof ConsistencyRunOutput>;
 /* Queue caller */
 
 export const ServicePointParams = z.object({ servicePoint: z.string().regex(/^[A-Za-z0-9-]{2,20}$/).transform((s) => s.toUpperCase()) });
-export const TicketStatus = z.enum(['waiting', 'called', 'served', 'no_show']);
+export const TicketStatus = z.enum(['waiting', 'called', 'in_service', 'served', 'no_show', 'missed', 'transferred', 'left', 'cancelled']);
 export type TicketStatus = z.infer<typeof TicketStatus>;
 
 export const QueueTicket = z.object({

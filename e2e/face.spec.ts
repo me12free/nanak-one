@@ -297,8 +297,9 @@ async function cardCase(name: string, cardOf: Candidate, expectMatch: boolean) {
     await skipTo(page, /ID document/);
     await page.getByLabel("Number on the document").fill(target.nationalId!);
     await page.getByRole("button", { name: /Check the photo on the ID card/ }).click();
-    await page.getByRole("button", { name: "Start camera" }).click();
-    await page.getByRole("button", { name: "Capture ID photo" }).click();
+    await page.getByRole("button", { name: "Use the camera" }).click();
+    await page.waitForFunction(() => [...document.querySelectorAll("video")].some((v) => v.videoWidth > 0));
+    await page.getByRole("button", { name: "Take photo" }).click();
     const r = page.getByTestId("face-result-card");
     await expect(r).toBeVisible({ timeout: 30_000 });
     if (expectMatch) {
@@ -345,9 +346,10 @@ test("consented live enrolment: photo by camera, face check passes for that pers
       await passIdentityCheck(s.page, { name: target.name, dob: target.dob, nationalId: target.nationalId });
       await s.page.goto(`/patients/${target.id}/identity`);
     }
-    await s.page.getByRole("button", { name: /Take photo with the camera/ }).click();
-    await s.page.getByRole("button", { name: "Capture photo" }).click();
     await s.page.getByLabel(/agreed to the photo/).check();
+    await s.page.getByRole("button", { name: "Use the camera" }).click();
+    await s.page.waitForFunction(() => (document.querySelector("video")?.videoWidth ?? 0) > 0);
+    await s.page.getByRole("button", { name: "Take photo" }).click();
     await shot(s.page, "enrol-consent");
     await s.page.getByRole("button", { name: "Save photo" }).click();
     await expect(s.page.getByText("Photo saved")).toBeVisible();

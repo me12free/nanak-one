@@ -6,7 +6,9 @@ const PUBLIC_PAGES = ['/login'];
 function csp(nonce: string, dev: boolean): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
+    // wasm-unsafe-eval lets the on-device speech model compile WebAssembly; it does not allow JS eval.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ''}`,
+    "worker-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
@@ -35,7 +37,7 @@ function withSecurityHeaders(res: NextResponse, policy: string, requestId: strin
   res.headers.set('X-Content-Type-Options', 'nosniff');
   res.headers.set('Referrer-Policy', 'no-referrer');
   res.headers.set('X-Frame-Options', 'DENY');
-  res.headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
   res.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   res.headers.set('Cache-Control', 'no-store');
   res.headers.set('X-Request-Id', requestId);

@@ -6,7 +6,7 @@ import { listServicePoints } from "@/lib/services/queues";
 import { load, requirePermission } from "../_server/page";
 import { SERVICE_POINTS } from "./points";
 
-export const metadata: Metadata = { title: "Call patients" };
+export const metadata: Metadata = { title: "Outpatient queue" };
 
 export default async function QueuesPage() {
   const { session } = await requirePermission("queue.call");
@@ -14,7 +14,7 @@ export default async function QueuesPage() {
   const points = res.ok && res.data.length ? res.data : SERVICE_POINTS.map((p) => ({ ...p, waiting: null as number | null }));
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Call patients">Choose your service point.</PageHeader>
+      <PageHeader title="Outpatient queue">Choose your service point.</PageHeader>
       <ul className="grid gap-3 sm:grid-cols-2">
         {points.map((p) => (
           <li key={p.code}>

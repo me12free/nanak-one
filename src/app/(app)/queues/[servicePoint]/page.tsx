@@ -24,7 +24,7 @@ export default async function QueuePage({ params }: { params: Promise<{ serviceP
     <>
       <PageHeader
         title={servicePointName(sp)}
-        crumbs={[{ label: "Front desk" }, { label: "Call patients", href: "/queues" }, { label: sp }]}
+        crumbs={[{ label: "Arrival" }, { label: "Outpatient queue", href: "/queues" }, { label: sp }]}
         actions={
           <a href={`/display/${sp}`} target="_blank" rel="noopener" className="btn btn-secondary btn-sm">
             Open waiting room display

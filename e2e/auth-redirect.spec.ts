@@ -4,7 +4,7 @@ import { password } from "./helpers";
 const ROLES = [
   { role: "nurse", staffId: "nurse.demo", demo: "Nurse", landing: /\/wards\/[0-9a-f-]{36}$/ },
   { role: "doctor", staffId: "doctor.demo", demo: "Doctor", landing: /\/wards\/[0-9a-f-]{36}$/ },
-  { role: "records_clerk", staffId: "clerk.demo", demo: "Records clerk", landing: /\/links$/ },
+  { role: "records_clerk", staffId: "clerk.demo", demo: "Records clerk", landing: /\/register$/ },
   { role: "lab", staffId: "lab.demo", demo: "Lab", landing: /\/scan$/ },
   { role: "admin", staffId: "admin.demo", demo: "Admin", landing: /\/audit$/ },
   { role: "auditor", staffId: "auditor.demo", demo: "Auditor", landing: /\/review$/ },

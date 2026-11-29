@@ -3,12 +3,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 const DEMO_ROLES = [
-  { key: "nurse", id: "nurse.demo", role: "Nurse", what: "Ward board, identity checks, giving orders" },
-  { key: "doctor", id: "doctor.demo", role: "Doctor", what: "Patient summary, journey, safety flags" },
-  { key: "records_clerk", id: "clerk.demo", role: "Records clerk", what: "Registration, review queue, duplicates" },
-  { key: "lab", id: "lab.demo", role: "Lab", what: "Wristband scan, sample collection" },
-  { key: "admin", id: "admin.demo", role: "Admin", what: "Users, imports, safety impact" },
-  { key: "auditor", id: "auditor.demo", role: "Auditor", what: "Audit log and overrides" },
+  { key: "records_clerk", id: "clerk.demo", role: "Records clerk", step: "1", what: "Registration and review" },
+  { key: "nurse", id: "nurse.demo", role: "Nurse", step: "2", what: "Queue, triage, medication" },
+  { key: "doctor", id: "doctor.demo", role: "Doctor", step: "3", what: "Consultation and discharge" },
+  { key: "lab", id: "lab.demo", role: "Lab", step: "4", what: "Samples and results" },
+  { key: "auditor", id: "auditor.demo", role: "Auditor", step: "5", what: "Monitoring and audit" },
+  { key: "admin", id: "admin.demo", role: "Admin", step: "6", what: "Users and imports" },
 ] as const;
 
 // A 200 alone is not proof of a session: confirm the cookie stuck before leaving, so a failure is never a silent return to this page.
@@ -40,28 +40,12 @@ export function LoginForm({ next, demo = false }: { next: string; demo?: boolean
   const [missing, setMissing] = useState<{ u: boolean; p: boolean }>({ u: false, p: false });
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
-  const [demoOpen, setDemoOpen] = useState(false);
   const [demoBusy, setDemoBusy] = useState<string | null>(null);
   const [demoNote, setDemoNote] = useState<string | null>(null);
-  const demoRef = useRef<HTMLDivElement>(null);
   useEffect(() => setReady(true), []);
-  useEffect(() => {
-    if (!demoOpen) return;
-    const onDoc = (e: MouseEvent) => {
-      if (demoRef.current && !demoRef.current.contains(e.target as Node)) setDemoOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDemoOpen(false);
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [demoOpen]);
   const uId = useId();
   const pId = useId();
   const errId = useId();
-  const demoId = useId();
 
   async function demoSignIn(a: (typeof DEMO_ROLES)[number]) {
     setDemoBusy(a.key);
@@ -86,7 +70,6 @@ export function LoginForm({ next, demo = false }: { next: string; demo?: boolean
         setUsername(a.id);
         setMissing({ u: false, p: false });
         setDemoNote("One-click demo sign-in is not switched on here. The staff ID is filled in: enter the password.");
-        setDemoOpen(false);
         passwordRef.current?.focus();
       } else setDemoNote(failureMessage(res.status));
     } catch {
@@ -196,51 +179,39 @@ export function LoginForm({ next, demo = false }: { next: string; demo?: boolean
         </button>
       </form>
       {demo && (
-        <div ref={demoRef} className="relative mt-4">
-          <button
-            type="button"
-            aria-expanded={demoOpen}
-            aria-controls={demoId}
-            onClick={() => setDemoOpen(!demoOpen)}
-            className="min-h-9 rounded-md px-1 text-[0.8125rem] font-medium text-primary underline-offset-4 hover:underline max-md:min-h-11"
-          >
-            Demo access
-          </button>
-          {demoNote && !demoOpen && (
-            <p role="status" className="enter-fade mt-1 text-[0.75rem] text-muted">
+        <section aria-labelledby="demo-h" className="mt-6 border-t border-line pt-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="demo-h" className="text-[0.8125rem] font-semibold">Demo access</h2>
+            <span className="text-[0.75rem] text-muted">In patient-journey order. Fictional patients.</span>
+          </div>
+          <ul className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {DEMO_ROLES.map((a) => (
+              <li key={a.key}>
+                <button
+                  type="button"
+                  disabled={demoBusy !== null}
+                  aria-busy={demoBusy === a.key}
+                  onClick={() => void demoSignIn(a)}
+                  title={a.what}
+                  className="group flex min-h-12 w-full items-center gap-2.5 rounded-md border border-line bg-surface px-2.5 py-2 text-left transition-colors duration-150 hover:border-primary hover:bg-primary-tint focus-visible:border-primary disabled:cursor-wait disabled:opacity-60"
+                >
+                  <span aria-hidden="true" className="grid size-7 flex-none place-items-center rounded-full bg-surface-2 text-[0.6875rem] font-bold text-muted transition-colors duration-150 group-hover:bg-primary group-hover:text-on-primary">
+                    {a.step}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[0.8125rem] font-medium leading-tight">{demoBusy === a.key ? "Signing in" : a.role}</span>
+                    <span className="block truncate text-[0.6875rem] leading-tight text-muted">{a.what}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {demoNote && (
+            <p role="status" className="enter-fade mt-2 text-[0.75rem] text-muted">
               {demoNote}
             </p>
           )}
-          {demoOpen && (
-            <div id={demoId} role="group" aria-label="Demo roles" className="enter-fade absolute bottom-full left-0 z-20 mb-1.5 w-full rounded-lg border border-line bg-surface p-1.5 shadow-e3 sm:bottom-auto sm:top-full sm:mb-0 sm:mt-1.5">
-              <p className="px-2 pb-1.5 pt-1 text-[0.75rem] text-muted">Sign in as a demo role. Every patient is fictional.</p>
-              <ul className="grid gap-0.5">
-                {DEMO_ROLES.map((a) => (
-                  <li key={a.key}>
-                    <button
-                      type="button"
-                      disabled={demoBusy !== null}
-                      aria-busy={demoBusy === a.key}
-                      onClick={() => void demoSignIn(a)}
-                      className="group flex min-h-11 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors duration-150 hover:bg-primary-tint disabled:cursor-wait disabled:opacity-60"
-                    >
-                      <span aria-hidden="true" className="grid size-8 flex-none place-items-center rounded-full bg-surface-2 text-[0.6875rem] font-bold text-muted transition-colors duration-150 group-hover:bg-primary group-hover:text-on-primary">
-                        {a.role.slice(0, 2).toUpperCase()}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[0.8125rem] font-medium">{a.role}</span>
-                        <span className="block truncate text-[0.75rem] text-muted">{a.what}</span>
-                      </span>
-                      <span className="flex-none text-[0.75rem] text-primary opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                        {demoBusy === a.key ? "Signing in" : "Sign in"}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+        </section>
       )}
     </>
   );

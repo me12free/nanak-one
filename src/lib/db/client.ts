@@ -14,6 +14,8 @@ function connect(url: string, max: number): Sql {
     connect_timeout: 10,
     onnotice: () => {},
     types: { bigint: postgres.BigInt },
+    // "Today" for queues, appointments and shift reports must follow the hospital's clock, not UTC.
+    connection: { TimeZone: process.env.HOSPITAL_TIMEZONE || 'Africa/Nairobi' },
   });
 }
 

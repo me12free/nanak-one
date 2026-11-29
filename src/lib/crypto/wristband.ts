@@ -25,7 +25,9 @@ export function parseWristbandPayload(raw: string): { mrn: string; mac: Buffer }
   const [, mrn, mac] = s.split('.');
   if (!MRN_RE.test(mrn) || !MAC_RE.test(mac)) return null;
   const buf = Buffer.from(mac, 'base64url');
-  return buf.length === 32 ? { mrn, mac: buf } : null;
+  // Only the canonical encoding counts: otherwise the unused trailing bits give several spellings of one code.
+  if (buf.length !== 32 || buf.toString('base64url') !== mac) return null;
+  return { mrn, mac: buf };
 }
 
 export function macMatches(expected: Buffer, given: Buffer): boolean {

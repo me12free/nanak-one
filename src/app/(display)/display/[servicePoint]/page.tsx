@@ -9,6 +9,14 @@ import { servicePointName } from "../../../(app)/queues/points";
 import { AutoRefresh } from "./AutoRefresh";
 
 export const metadata: Metadata = { title: "Queue display" };
+
+const VISIT_STEPS: [string, string][] = [
+  ["Registration", "Usajili"],
+  ["Triage", "Vipimo vya awali"],
+  ["Consultation", "Kuonana na daktari"],
+  ["Laboratory", "Maabara"],
+  ["Pharmacy", "Duka la dawa"],
+];
 export const dynamic = "force-dynamic";
 
 export default async function QueueDisplayPage({ params }: { params: Promise<{ servicePoint: string }> }) {
@@ -55,8 +63,21 @@ export default async function QueueDisplayPage({ params }: { params: Promise<{ s
               </p>
             </div>
           ) : (
-            <p className="my-auto py-8 text-center text-[1.5rem] text-[#B7C5E6]">No ticket called yet / Bado hakuna tiketi iliyoitwa</p>
+            <div className="my-auto py-6 text-center">
+              <p className="text-[1.75rem] font-medium">Please have your ticket ready</p>
+              <p className="mt-1 text-[1.25rem] text-[#B7C5E6]">Tafadhali kuwa na tiketi yako tayari</p>
+              <p className="mt-4 text-[1rem] text-[#9FB4E8]">No ticket called yet / Bado hakuna tiketi iliyoitwa</p>
+            </div>
           )}
+          <ol aria-label="Your visit today" className="mt-6 grid grid-cols-5 gap-2 border-t border-white/10 pt-6">
+            {VISIT_STEPS.map(([en, sw], i) => (
+              <li key={en} className="flex flex-col items-center gap-2 text-center">
+                <span className="grid size-10 place-items-center rounded-full bg-white/10 font-heading text-[1.125rem] font-bold ring-1 ring-white/20">{i + 1}</span>
+                <span className="text-[1rem] font-medium leading-tight">{en}</span>
+                <span className="text-[0.875rem] leading-tight text-[#9FB4E8]">{sw}</span>
+              </li>
+            ))}
+          </ol>
           {called.length > 1 && (
             <p className="text-[1rem] text-[#B7C5E6]">
               Called before: <span className="font-mono text-white">{called.slice(1, 6).map((t) => t.ticketLabel || t.ticketNo).join("   ")}</span>

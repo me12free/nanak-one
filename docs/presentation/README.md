@@ -5,6 +5,8 @@
 | What | Link |
 |---|---|
 | Demo video (2 minutes, end to end) | [Nanak_One_demo.mp4](Nanak_One_demo.mp4) |
+| Narrated presentation (5 minutes: slides with voice, then the demo) | [Nanak_One_presentation.mp4](Nanak_One_presentation.mp4) |
+| Presentation script (PDF) | [Nanak_One_script.pdf](Nanak_One_script.pdf) |
 | Slides (9 pages) | [Nanak_One_pitch.pdf](Nanak_One_pitch.pdf) |
 | Architecture on one page | [Nanak_One_architecture.pdf](Nanak_One_architecture.pdf) |
 | Slide images | [slides/](slides/) |
@@ -67,7 +69,7 @@ Synthetic data only. Open source under the Apache-2.0 licence.
 
 **Opening (slide 2), 0:00.** "Mohammed Ahmed is in bed 3. Mohamed Ahmed is in bed 9. Same ward, almost the same name. One of them is diabetic. This hospital already records three names, date of birth and phone number, but mix-ups happen at the handoffs: the queue call, the lab label, the pharmacy window, the bed move. So we built Nanak One, a patient-identity safety layer that sits beside the hospital's current system and checks one thing at every step: is this the right patient for this action?"
 
-**Checks for each patient group (slide 3), 0:40.** "There is no single check that works for everyone, so Nanak One picks the right one. A newborn is identified through the mother's wristband. A child is confirmed by the guardian. An adult states name and date of birth or receives an SMS code, and high-risk moments add an ID card scan or an on-site face check. An elderly patient gets a stricter face check or next of kin confirms. An inpatient's wristband is never enough alone before a medicine or sample. An unconscious patient gets a temporary wristband and a second staff member confirms. Anyone who declines a photo is fully supported. Low-risk visits need one check; look-alikes, medicines, samples, bed moves and discharge need two."
+**Checks for each patient group (slide 3), 0:40.** "There is no single check that works for everyone, so Nanak One picks the right one. A newborn is identified by the mother's signed wristband; we never use fingerprints or a face check on a newborn. A child is confirmed by the guardian. An adult states name and date of birth or receives an SMS code, and high-risk moments add an ID card scan or an on-site face check. An elderly patient gets a stricter face check or next of kin confirms. An inpatient's wristband is never enough alone before a medicine or sample. An unconscious patient gets a temporary wristband and a second staff member confirms. Anyone who declines a photo is fully supported. Low-risk visits need one check; look-alikes, medicines, samples, bed moves and discharge need two."
 
 **Claude at every stage (slide 5), 1:40.** "Claude is the intelligence at every stage. At registration it reviews possible matches. At every identity check it advises: sufficient, one more check, or stop and escalate. Before care it summarises the right patient with every line cited. When a medicine or sample is blocked, it explains why. It gives the records team a second opinion, drafts the consultation note, and writes handovers and discharge summaries in English and Kiswahili. Human in the loop: Claude finds the grey areas and flags the issues; staff verify and sign off every decision."
 

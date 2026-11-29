@@ -14,6 +14,14 @@ Wrong-patient errors rarely come from missing data. They come from same and simi
 
 Full system document, with architecture and workflow diagrams: **[docs/SYSTEM.md](docs/SYSTEM.md)**.
 
+## Presentation
+
+- Slides (9 pages, PDF): **[docs/presentation/Nanak_One_pitch.pdf](docs/presentation/Nanak_One_pitch.pdf)**
+- Architecture on one page (PDF): **[docs/presentation/Nanak_One_architecture.pdf](docs/presentation/Nanak_One_architecture.pdf)**
+- Each slide as an image: [docs/presentation/slides/](docs/presentation/slides/)
+
+[![What Nanak One does at each handoff](docs/presentation/slides/slide-4.png)](docs/presentation/Nanak_One_pitch.pdf)
+
 ## Screenshots
 
 Screenshots of the main screens are in [`docs/screenshots/`](docs/screenshots/). All data shown is synthetic.

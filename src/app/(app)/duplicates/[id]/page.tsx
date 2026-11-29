@@ -38,40 +38,44 @@ export default async function DuplicatePage({ params }: { params: Promise<{ id: 
         <IconChevronLeft size={16} />
         Possible duplicates
       </Link>
-      <span className={`pill ${d.band === "strong" ? "pill-primary" : "pill-neutral"}`}>{strengthWord(d.band)}</span>
-      <h1 className="mt-2 text-[1.5rem] leading-tight md:text-[1.75rem]">Are these two files the same person?</h1>
-      <p className="mt-1.5 max-w-[80ch] text-[0.875rem] text-muted">{reasonSentence(d)}</p>
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="text-[1.5rem] leading-tight">Are these two files the same person?</h1>
+        <span className={`pill ${d.band === "strong" ? "pill-primary" : "pill-neutral"}`}>{strengthWord(d.band)}</span>
+      </div>
+      <p className="mt-1 max-w-[110ch] text-[0.875rem] text-muted">{reasonSentence(d)}</p>
+      <div className="mt-3 flex flex-col gap-3 empty:hidden">
         {d.conflicts.length > 0 && (
           <Banner tone="danger" role="alert" title="Conflict: check carefully.">
             {d.conflicts.map((c) => CONFLICT_TEXT[c] ?? c).join(". ")}.
           </Banner>
         )}
       </div>
-      <div className="card mt-4 p-4 md:p-5">
+      <div className="card mt-3 px-4 py-3">
         <DuplicateCompare item={d} />
       </div>
-      <div className="mt-4">
-        <CaseReview kind="duplicate" id={d.id} aiEnabled={aiOn()} initial={d.latestReview} />
+      <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start">
+        <div className="min-w-0">
+          <CaseReview kind="duplicate" id={d.id} aiEnabled={aiOn()} initial={d.latestReview} />
+        </div>
+        {d.history.length > 0 && (
+          <section aria-labelledby="hist-h" className="card min-w-0 px-4 py-3">
+            <h2 id="hist-h" className="text-base font-bold">
+              History
+            </h2>
+            <ol className="mt-1.5 flex flex-col gap-1 text-[0.875rem]">
+              {d.history.map((h, i) => (
+                <li key={i} className="flex flex-wrap gap-x-2">
+                  <span className="tabular text-muted">{fmtDateTime(h.at)}</span>
+                  <span className="font-medium">{HISTORY[h.action] ?? auditLabel(h.action)}</span>
+                  {h.actor && <span>by {h.actor.displayName}</span>}
+                  {h.reason && <span className="text-muted">: {h.reason}</span>}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
       </div>
-      {d.history.length > 0 && (
-        <section aria-labelledby="hist-h" className="mt-4">
-          <h2 id="hist-h" className="text-base font-bold">
-            History
-          </h2>
-          <ol className="mt-2 flex flex-col gap-1.5 text-[0.9375rem]">
-            {d.history.map((h, i) => (
-              <li key={i} className="flex flex-wrap gap-x-2">
-                <span className="tabular text-muted">{fmtDateTime(h.at)}</span>
-                <span className="font-medium">{HISTORY[h.action] ?? auditLabel(h.action)}</span>
-                {h.actor && <span>by {h.actor.displayName}</span>}
-                {h.reason && <span className="text-muted">: {h.reason}</span>}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-      <div className="h-5" />
+      <div className="h-4" />
       <DuplicateDecisionBar item={d} canDecide={can(session.role, "duplicate.decide")} nextId={nextId} />
     </div>
   );

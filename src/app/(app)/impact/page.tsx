@@ -69,8 +69,8 @@ export default async function ImpactPage() {
         Counted from this system&apos;s own records{d.from ? ` from ${fmtDateTime(d.from)}` : ""} to {fmtDateTime(d.to)}.
       </PageHeader>
 
-      <section aria-labelledby="h-catch" className="mb-6">
-        <h2 id="h-catch" className="mb-3 font-heading text-[1.0625rem] font-bold">
+      <section aria-labelledby="h-catch" className="mb-5">
+        <h2 id="h-catch" className="mb-2 font-heading text-[1.0625rem] font-bold">
           Wrong-patient checks
         </h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -87,11 +87,11 @@ export default async function ImpactPage() {
         )}
       </section>
 
-      <section aria-labelledby="h-id" className="mb-6">
-        <h2 id="h-id" className="mb-3 font-heading text-[1.0625rem] font-bold">
+      <section aria-labelledby="h-id" className="mb-5">
+        <h2 id="h-id" className="mb-2 font-heading text-[1.0625rem] font-bold">
           Identity and records
         </h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:[&>*]:min-w-[16rem] sm:[&>*]:flex-1">
           <Stat label="Identity checks passed" value={d.identity.verified} note={`${nf.format(d.identity.failed)} failed, ${nf.format(d.identity.overridden)} overridden`} />
           <Stat label="Records linked by staff" value={d.links.confirmed} note={`${nf.format(d.links.undone)} undone, ${nf.format(d.links.pending)} waiting`} />
           <Stat label="Duplicate files flagged" value={d.duplicates.samePerson} note={`${nf.format(d.duplicates.pending)} waiting for review`} />
@@ -100,16 +100,14 @@ export default async function ImpactPage() {
             value={d.consistency.resolved}
             note={d.consistency.medianHoursToResolution === null ? `${nf.format(d.consistency.open)} open` : `Median ${d.consistency.medianHoursToResolution.toFixed(1)} h to resolve, ${nf.format(d.consistency.open)} open`}
           />
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Queue calls" value={d.queue.calls} note={`${nf.format(d.queue.callsWithSimilarNames)} with similar names waiting`} />
           <Stat label="Automatic links" value={0} tone="success" note="By design: staff confirm every link" />
           <Stat label="Duplicate pairs reviewed" value={d.duplicates.samePerson + d.duplicates.differentPeople} note={`${nf.format(d.duplicates.differentPeople)} were different people`} />
         </div>
       </section>
 
-      <section aria-labelledby="h-dq" className="mb-6">
-        <h2 id="h-dq" className="mb-3 font-heading text-[1.0625rem] font-bold">
+      <section aria-labelledby="h-dq" className="mb-5">
+        <h2 id="h-dq" className="mb-2 font-heading text-[1.0625rem] font-bold">
           Data quality
         </h2>
         <div className="grid gap-3 lg:grid-cols-2">
@@ -156,7 +154,7 @@ export default async function ImpactPage() {
       </section>
 
       <section aria-labelledby="h-acc">
-        <h2 id="h-acc" className="mb-3 font-heading text-[1.0625rem] font-bold">
+        <h2 id="h-acc" className="mb-2 font-heading text-[1.0625rem] font-bold">
           Matcher accuracy
         </h2>
         {!d.matcherEval || d.matcherEval.metrics.length === 0 ? (

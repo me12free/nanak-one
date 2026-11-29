@@ -42,7 +42,7 @@ export function IdentityTools({
   return (
     <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
       <div className="flex min-w-0 flex-col gap-3">
-        <FlagsCard patientId={patientId} profile={profile} canEdit={can.editProfile} />
+        <FlagsCard key={`${profile.flags.join(",")}:${profile.noPhotoReason ?? ""}`} patientId={patientId} profile={profile} canEdit={can.editProfile} />
         <PhotoCard
           patientId={patientId}
           hasPhoto={hasPhoto}
@@ -248,15 +248,15 @@ function PhotoCard({
       </h2>
       <p className="text-[0.8125rem] text-muted">Taken only with consent. Kept in this hospital&apos;s system and used only to check identity.</p>
       <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
-        <PatientPhoto key={version} patientId={patientId} hasPhoto={onFile} bedLabel={bedLabel} size={120} alt="Photo on file" />
+        {!noPhoto && <PatientPhoto key={version} patientId={patientId} hasPhoto={onFile} bedLabel={bedLabel} size={120} alt="Photo on file" />}
         <div className="min-w-0 flex-1 text-[0.9375rem]">
-          {onFile ? (
+          {noPhoto ? null : onFile ? (
             <p className="text-muted">Staff compare this photo with the patient during identity checks, and the face check compares the camera picture with it on this hospital&apos;s server.</p>
           ) : (
             <p className="font-semibold">No photo on file: take one now (with consent).</p>
           )}
           {noPhoto && (
-            <div className="mt-3 rounded-lg border border-line bg-surface-2 p-3">
+            <div className="rounded-lg border border-line bg-surface-2 p-3">
               <p className="font-semibold">Patient prefers no photo: not offered.</p>
               <p className="mt-0.5 text-sm text-muted">Identity checks use other methods. If the patient asks, a staff member of the same sex can do the check.</p>
               {canEditProfile && (

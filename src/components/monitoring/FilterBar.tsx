@@ -39,7 +39,7 @@ export function FilterBar({ from, to, fields }: { from: string; to: string; fiel
         e.preventDefault();
         submit();
       }}
-      className="card mb-5 grid grid-cols-2 gap-x-3 gap-y-2 p-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9"
+      className="card mb-4 grid grid-cols-2 gap-x-2.5 gap-y-2 p-3 sm:grid-cols-3 lg:grid-cols-[9.5rem_9.5rem_repeat(6,minmax(0,1fr))_auto]"
     >
       <label className="flex min-w-0 flex-col gap-1 text-[0.75rem] font-medium text-muted">
         From

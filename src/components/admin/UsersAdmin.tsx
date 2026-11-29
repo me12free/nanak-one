@@ -13,7 +13,10 @@ export function UsersAdmin({ users, selfId }: { users: UserSummary[]; selfId: st
   const [edit, setEdit] = useState<UserSummary | null>(null);
   return (
     <>
-      <div className="mb-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="tabular text-[0.8125rem] text-muted">
+          {users.length} staff {users.length === 1 ? "account" : "accounts"}, {users.filter((u) => u.active).length} active
+        </p>
         <button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}>
           Add staff member
         </button>
@@ -22,7 +25,7 @@ export function UsersAdmin({ users, selfId }: { users: UserSummary[]; selfId: st
         {users.map((u) => {
           const locked = u.lockedUntil && new Date(u.lockedUntil).getTime() > Date.now();
           return (
-            <li key={u.id} className="flex flex-col gap-2 px-4 py-3 transition-colors duration-150 hover:bg-surface-2/50 sm:flex-row sm:items-center">
+            <li key={u.id} className="flex flex-col gap-2 px-4 py-2.5 transition-colors duration-150 hover:bg-surface-2/50 sm:flex-row sm:items-center">
               <span aria-hidden="true" className="hidden size-8 flex-none place-items-center rounded-full bg-primary-soft text-[0.6875rem] font-bold text-primary sm:grid">
                 {u.displayName.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
               </span>

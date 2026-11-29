@@ -24,10 +24,10 @@ export function DuplicateCompare({ item }: { item: DuplicateItem }) {
   ];
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-3">
+      <div className="mb-2 grid grid-cols-2 gap-3 md:ml-[9.5rem] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_11rem]">
         {[a, b].map((p, i) => (
           <div key={p.id} className="flex items-center gap-3">
-            <PatientPhoto patientId={p.id} hasPhoto={p.hasPhoto} size={56} alt={`Photo on file, patient ${i === 0 ? "A" : "B"}`} />
+            <PatientPhoto patientId={p.id} hasPhoto={p.hasPhoto} size={44} alt={`Photo on file, patient ${i === 0 ? "A" : "B"}`} />
             <p className="min-w-0 text-sm font-bold uppercase tracking-wide text-muted">Patient {i === 0 ? "A" : "B"}</p>
           </div>
         ))}
@@ -45,10 +45,10 @@ export function DuplicateCompare({ item }: { item: DuplicateItem }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.label} className={`border-b border-line align-top ${r.v?.outcome === "mismatch" ? "bg-danger-bg/40" : ""}`}>
-              <th scope="row" className="py-2.5 pr-3 font-semibold text-muted">{r.label}</th>
-              <td className="break-words py-2.5 pr-3">{r.render(a)}</td>
-              <td className="break-words py-2.5 pr-3">{r.render(b)}</td>
-              <td className="py-2.5">{r.v ? <Verdict outcome={r.v.outcome} detail={r.v.detail} /> : null}</td>
+              <th scope="row" className="py-2 pr-3 font-semibold text-muted">{r.label}</th>
+              <td className="break-words py-2 pr-3">{r.render(a)}</td>
+              <td className="break-words py-2 pr-3">{r.render(b)}</td>
+              <td className="py-2">{r.v ? <Verdict outcome={r.v.outcome} detail={r.v.detail} /> : null}</td>
             </tr>
           ))}
         </tbody>

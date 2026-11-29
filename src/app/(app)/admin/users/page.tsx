@@ -12,9 +12,9 @@ export default async function UsersPage() {
   const res = await load(() => listUsers(session));
   if (!res.ok) return <ForbiddenPanel />;
   return (
-    <div className="mx-auto max-w-3xl">
+    <>
       <PageHeader title="Users">Staff accounts and roles. Administrators cannot see patient records.</PageHeader>
       <UsersAdmin users={res.data} selfId={session.userId} />
-    </div>
+    </>
   );
 }

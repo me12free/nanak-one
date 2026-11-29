@@ -46,7 +46,7 @@ const pct = (v: number | null) => (v === null ? "Not measured" : `${(v * 100).to
 
 function Section({ id, letter, title, lead, children }: { id: string; letter: string; title: string; lead?: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="mb-8 scroll-mt-20" data-section={letter}>
+    <section id={id} aria-labelledby={`${id}-h`} className="mb-6 scroll-mt-20" data-section={letter}>
       <h2 id={`${id}-h`} className="font-heading text-[1.125rem] font-bold">
         {letter !== "" && <span className="mr-2 text-primary">{letter}.</span>}
         {title}
@@ -229,7 +229,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
         title="Headline numbers"
         lead="A confirmed error is one a person confirmed as real. Issues waiting for review and false alarms are counted separately."
       >
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
           <Kpi id="A.visits" label="Outpatient visits" value={nf.format(metric("A.visits"))} />
           <Kpi id="A.admissions" label="Admissions" value={nf.format(metric("A.admissions"))} />
           <Kpi id="A.confirmed" label="Confirmed errors" value={nf.format(metric("A.confirmed"))} tone="danger" />
@@ -243,18 +243,18 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
           />
           <Kpi id="A.pending" label="Waiting for review" value={nf.format(metric("A.pending"))} />
           <Kpi id="A.false_positive" label="False alarms" value={`${nf.format(metric("A.false_positive"))}%`} note="Share of reviewed issues" />
-        </div>
-        {v.daily.length > 1 && (
-          <div className="card mt-3 flex flex-wrap items-center gap-4 p-3">
-            <p className="text-[0.8125rem] text-muted">Confirmed errors per day</p>
-            <div className="min-w-[160px] flex-1">
-              <Sparkline
-                values={v.daily.map((d) => d.confirmed)}
-                label={`Confirmed errors per day over ${v.daily.length} days, from ${v.daily[0].confirmed} to ${v.daily[v.daily.length - 1].confirmed}`}
-              />
+          {v.daily.length > 1 && (
+            <div className="kpi overflow-hidden">
+              <p className="text-[0.75rem] font-medium text-muted">Confirmed errors per day</p>
+              <div className="mt-2">
+                <Sparkline
+                  values={v.daily.map((d) => d.confirmed)}
+                  label={`Confirmed errors per day over ${v.daily.length} days, from ${v.daily[0].confirmed} to ${v.daily[v.daily.length - 1].confirmed}`}
+                />
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </Section>
 
       <Section
@@ -314,7 +314,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
             />
           </>,
         )}
-        <div className="mt-3 grid min-w-0 gap-3 xl:grid-cols-2">
+        <div className="mt-3 grid min-w-0 gap-3 lg:grid-cols-2">
           <ChartFrame
             id="handoff-issue"
             title="Handoff by issue type"

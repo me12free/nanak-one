@@ -197,7 +197,7 @@ test("visit pass by SMS: public page shows only the ticket and QR; typing the co
   expect(msg).toMatch(/^Nanak One: your Guru Nanak Hospital visit pass, ticket [A-Z]\d{3,4}\. Show it at any desk: http\S+\/p\/NO1V\.\S+ \. Staff will still check who you are\.$/);
   const code = /\/p\/(NO1V\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/.exec(msg)![1];
 
-  const anon = await browser.newContext();
+  const anon = await browser.newContext({ viewport: { width: 360, height: 780 } });
   const pub = await anon.newPage();
   await pub.goto(`${baseURL}/p/${code}`);
   await expect(pub.getByTestId("pass-ticket")).toHaveText(out.ticketLabel);

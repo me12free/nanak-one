@@ -3,13 +3,15 @@ import { IconInfo, IconLock } from "@/components/icons";
 
 export function EmptyState({ title, children, action }: { title: string; children?: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-lg border border-dashed border-line-strong/40 bg-surface px-6 py-12 text-center">
-      <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-subtle">
-        <IconInfo size={20} />
+    <div className="flex flex-col gap-3 rounded-lg border border-dashed border-line-strong/40 bg-surface px-4 py-3.5 sm:flex-row sm:items-center">
+      <span className="grid size-9 flex-none place-items-center rounded-full bg-surface-2 text-subtle">
+        <IconInfo size={18} />
       </span>
-      <p className="mt-3 text-[0.9375rem] font-medium">{title}</p>
-      {children && <div className="mt-1 max-w-md text-[0.8125rem] text-muted">{children}</div>}
-      {action && <div className="mt-4">{action}</div>}
+      <div className="min-w-0 flex-1">
+        <p className="text-[0.9375rem] font-medium">{title}</p>
+        {children && <div className="mt-0.5 text-[0.8125rem] text-muted">{children}</div>}
+      </div>
+      {action && <div className="flex-none">{action}</div>}
     </div>
   );
 }
@@ -38,14 +40,14 @@ export function SkeletonGrid({ cards = 8, label = "Loading" }: { cards?: number;
 
 export function ForbiddenPanel({ backHref = "/" }: { backHref?: string }) {
   return (
-    <div className="card mx-auto mt-10 flex max-w-md flex-col items-center px-8 py-10 text-center">
+    <div className="card mx-auto mt-6 flex max-w-md flex-col items-center px-8 py-8 text-center">
       <span className="grid size-14 place-items-center rounded-full bg-surface-2 text-muted ring-8 ring-[var(--surface-2)]/40">
         <IconLock size={24} />
       </span>
-      <p className="eyebrow mt-5">No access</p>
+      <p className="eyebrow mt-4">No access</p>
       <h1 className="mt-1 text-[1.5rem] leading-tight">You don&apos;t have access to this page.</h1>
       <p className="mt-2 text-[0.875rem] text-muted">Your role cannot view this. Ask a doctor or the records office if you need it.</p>
-      <Link href={backHref} className="btn btn-primary mt-6">
+      <Link href={backHref} className="btn btn-primary mt-5">
         Go back
       </Link>
     </div>

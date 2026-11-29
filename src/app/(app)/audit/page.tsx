@@ -72,7 +72,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      <form method="get" className="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+      <form method="get" className="card mb-4 grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
         <div>
           <label htmlFor="action" className="label">
             Action
@@ -136,8 +136,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
               <tbody>
                 {items.map((e) => (
                   <tr key={e.id} className="align-top">
-                    <td className="tabular whitespace-nowrap px-4 py-2.5 text-muted">{fmtDateTime(e.at)}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="tabular whitespace-nowrap px-4 py-2 text-muted">{fmtDateTime(e.at)}</td>
+                    <td className="px-4 py-2">
                       {e.actor ? (
                         <Link className="hover:underline" href={`/audit?actorId=${e.actor.id}`}>
                           {e.actor.displayName}
@@ -147,8 +147,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                         <span className="text-muted">System</span>
                       )}
                     </td>
-                    <td className={`px-4 py-2.5 font-semibold ${SENSITIVE.has(e.action) ? "text-danger" : ""}`}>{auditLabel(e.action)}</td>
-                    <td className="px-4 py-2.5">
+                    <td className={`px-4 py-2 font-semibold ${SENSITIVE.has(e.action) ? "text-danger" : ""}`}>{auditLabel(e.action)}</td>
+                    <td className="px-4 py-2">
                       {e.patientId ? (
                         <Link className="link text-sm" href={`/audit?patientId=${e.patientId}`}>
                           This patient only
@@ -157,7 +157,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                         <span className="text-muted">None</span>
                       )}
                     </td>
-                    <td className="max-w-[28rem] px-4 py-2.5 text-sm text-muted">{detailText(e.details)}</td>
+                    <td className="max-w-[28rem] px-4 py-2 text-sm text-muted">{detailText(e.details)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -29,16 +29,20 @@ export default async function DuplicatesPage({ searchParams }: { searchParams: P
   const { items, nextCursor } = res.data;
   return (
     <>
-      <PageHeader title="Possible duplicate patients">
+      <PageHeader
+        title="Possible duplicate patients"
+        actions={
+          <nav aria-label="Status" className="seg">
+            {TABS.map((t) => (
+              <Link key={t.key} href={`/duplicates?status=${t.key}`} aria-current={t.key === status ? "page" : undefined} className="seg-item">
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+        }
+      >
         Two files that may be the same person, for example registered twice or with MRN digits swapped. Nothing is changed in the hospital system: a decision here is a flag for the records team.
       </PageHeader>
-      <nav aria-label="Status" className="seg mb-4">
-        {TABS.map((t) => (
-          <Link key={t.key} href={`/duplicates?status=${t.key}`} aria-current={t.key === status ? "page" : undefined} className="seg-item">
-            {t.label}
-          </Link>
-        ))}
-      </nav>
       {items.length === 0 ? (
         <EmptyState title={status === "candidate" ? "No possible duplicates waiting for review." : "Nothing here yet."} />
       ) : (
@@ -55,7 +59,7 @@ export default async function DuplicatesPage({ searchParams }: { searchParams: P
               <li key={d.id}>
                 <Link
                   href={`/duplicates/${d.id}`}
-                  className={`group grid min-h-[64px] items-center gap-x-4 gap-y-1.5 px-4 py-3 transition-colors duration-150 hover:bg-surface-2/70 md:grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)_7rem_1.25rem] ${d.conflicts.length ? "danger-edge pl-5" : ""}`}
+                  className={`group grid min-h-[52px] items-center gap-x-4 gap-y-1.5 px-4 py-2 transition-colors duration-150 hover:bg-surface-2/70 md:grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)_7rem_1.25rem] ${d.conflicts.length ? "danger-edge pl-5" : ""}`}
                 >
                   {[d.patientA, d.patientB].map((p, i) => (
                     <span key={p.id} className={`min-w-0 ${i === 1 ? "md:col-start-3" : ""}`}>

@@ -17,7 +17,7 @@ Full system document, with architecture and workflow diagrams: **[docs/SYSTEM.md
 ## Presentation
 
 - **Demo video (2 minutes, end to end): [docs/presentation/Nanak_One_demo.mp4](docs/presentation/Nanak_One_demo.mp4)**
-- **Narrated presentation video (under 4 minutes: slides with voice, then the demo): [docs/presentation/Nanak_One_presentation.mp4](docs/presentation/Nanak_One_presentation.mp4)**
+- **Narrated presentation video (under 4 minutes: the demo first, then slides with voice): [docs/presentation/Nanak_One_presentation.mp4](docs/presentation/Nanak_One_presentation.mp4)**
 - Presentation script (PDF): [docs/presentation/Nanak_One_script.pdf](docs/presentation/Nanak_One_script.pdf)
 - **Presentation pack (summary, checks per patient group, Claude at every stage, script): [docs/presentation/README.md](docs/presentation/README.md)**
 - Slides (9 pages, PDF): **[docs/presentation/Nanak_One_pitch.pdf](docs/presentation/Nanak_One_pitch.pdf)**

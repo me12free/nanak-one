@@ -5,7 +5,7 @@
 | What | Link |
 |---|---|
 | Demo video (2 minutes, end to end) | [Nanak_One_demo.mp4](Nanak_One_demo.mp4) |
-| Narrated presentation (under 4 minutes: slides with voice, then the demo) | [Nanak_One_presentation.mp4](Nanak_One_presentation.mp4) |
+| Narrated presentation (under 4 minutes: the demo first, then slides with voice) | [Nanak_One_presentation.mp4](Nanak_One_presentation.mp4) |
 | Presentation script (PDF) | [Nanak_One_script.pdf](Nanak_One_script.pdf) |
 | Slides (9 pages) | [Nanak_One_pitch.pdf](Nanak_One_pitch.pdf) |
 | Architecture on one page | [Nanak_One_architecture.pdf](Nanak_One_architecture.pdf) |

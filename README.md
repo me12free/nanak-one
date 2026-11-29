@@ -16,6 +16,7 @@ Full system document, with architecture and workflow diagrams: **[docs/SYSTEM.md
 
 ## Presentation
 
+- **Demo video (2 minutes, end to end): [docs/presentation/Nanak_One_demo.mp4](docs/presentation/Nanak_One_demo.mp4)**
 - Slides (9 pages, PDF): **[docs/presentation/Nanak_One_pitch.pdf](docs/presentation/Nanak_One_pitch.pdf)**
 - Architecture on one page (PDF): **[docs/presentation/Nanak_One_architecture.pdf](docs/presentation/Nanak_One_architecture.pdf)**
 - Each slide as an image: [docs/presentation/slides/](docs/presentation/slides/)

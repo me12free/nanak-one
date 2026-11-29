@@ -21,7 +21,7 @@ Two patients called Mohammed Ahmed and Mohamed Ahmed on the same ward, with diff
 
    | Patient | First check | Second check (high risk) | Never used |
    |---|---|---|---|
-   | Newborn | Mother's wristband | Mother confirms | Baby's own ID |
+   | Newborn | Scan the mother's signed wristband | Guardian states baby's name and date of birth | Fingerprints, face |
    | Child | Guardian states name and date of birth | Birth certificate scan, or SMS code to guardian | Child's own ID |
    | Adult | Name and date of birth, or SMS code | Face check, or ID card scan | Bed number |
    | Elderly | Name and date of birth, or next of kin | Stricter face check and ID card scan | Fingerprints |
